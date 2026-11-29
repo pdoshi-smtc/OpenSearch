@@ -1,0 +1,3250 @@
+Date: Sun, 29 Nov 2026 09:48:41 +0000 (UTC)
+Message-ID: <2020249283.1081.1795945721871@ca07confapp01>
+Subject: Exported From Confluence
+MIME-Version: 1.0
+Content-Type: multipart/related; 
+	boundary="----=_Part_1080_1831952529.1795945721871"
+
+------=_Part_1080_1831952529.1795945721871
+Content-Type: text/html; charset=UTF-8
+Content-Transfer-Encoding: quoted-printable
+Content-Location: file:///C:/exported.html
+
+<html xmlns:o=3D'urn:schemas-microsoft-com:office:office'
+      xmlns:w=3D'urn:schemas-microsoft-com:office:word'
+      xmlns:v=3D'urn:schemas-microsoft-com:vml'
+      xmlns=3D'urn:w3-org-ns:HTML'>
+<head>
+    <meta http-equiv=3D"Content-Type" content=3D"text/html; charset=3Dutf-8=
+">
+    <title>Sub-Category Templates</title>
+    <!--[if gte mso 9]>
+    <xml>
+        <o:OfficeDocumentSettings>
+            <o:TargetScreenSize>1024x640</o:TargetScreenSize>
+            <o:PixelsPerInch>72</o:PixelsPerInch>
+            <o:AllowPNG/>
+        </o:OfficeDocumentSettings>
+        <w:WordDocument>
+            <w:View>Print</w:View>
+            <w:Zoom>90</w:Zoom>
+            <w:DoNotOptimizeForBrowser/>
+        </w:WordDocument>
+    </xml>
+    <![endif]-->
+    <style>
+                <!--
+        @page Section1 {
+            size: 8.5in 11.0in;
+            margin: 1.0in;
+            mso-header-margin: .5in;
+            mso-footer-margin: .5in;
+            mso-paper-source: 0;
+        }
+
+        table {
+            border: solid 1px;
+            border-collapse: collapse;
+        }
+
+        table td, table th {
+            border: solid 1px;
+            padding: 5px;
+        }
+
+        td {
+            page-break-inside: avoid;
+        }
+
+        tr {
+            page-break-after: avoid;
+        }
+
+        div.Section1 {
+            page: Section1;
+        }
+
+        /* Confluence print stylesheet. Common to all themes for print medi=
+a */
+/* Full of !important until we improve batching for print CSS */
+
+@media print {
+    #main {
+        padding-bottom: 1em !important; /* The default padding of 6em is to=
+o much for printouts */
+    }
+
+    body {
+        font-family: Arial, Helvetica, FreeSans, sans-serif;
+        font-size: 10pt;
+        line-height: 1.2;
+    }
+
+    body,
+    #full-height-container,
+    #main,
+    #page,
+    #content,
+    .has-personal-sidebar #content {
+        background: var(--ds-surface, #fff) !important;
+        color: var(--ds-text, #000) !important;
+        border: 0 !important;
+        width: 100% !important;
+        height: auto !important;
+        min-height: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        display: block !important;
+    }
+
+    a,
+    a:link,
+    a:visited,
+    a:focus,
+    a:hover,
+    a:active {
+        color: var(--ds-link-pressed, #000);
+    }
+
+    #content h1,
+    #content h2,
+    #content h3,
+    #content h4,
+    #content h5,
+    #content h6 {
+        font-family: Arial, Helvetica, FreeSans, sans-serif;
+        page-break-after: avoid;
+    }
+
+    pre {
+        font-family: Monaco, 'Courier New', monospace;
+    }
+
+    #header,
+    .aui-header-inner,
+    #navigation,
+    #sidebar,
+    .sidebar,
+    #personal-info-sidebar,
+    .ia-fixed-sidebar,
+    .page-actions,
+    .navmenu,
+    .ajs-menu-bar,
+    .noprint,
+    .inline-control-link,
+    .inline-control-link a,
+    a.show-labels-editor,
+    .global-comment-actions,
+    .comment-actions,
+    .quick-comment-container,
+    #addcomment {
+        display: none !important;
+    }
+
+    /* CONF-28544 cannot print multiple pages in IE */
+    #splitter-content {
+        position: relative !important;
+    }
+
+    .comment .date::before {
+        content: none !important; /* remove middot for print view */
+    }
+
+    h1.pagetitle img {
+        height: auto;
+        width: auto;
+    }
+
+    .print-only {
+        display: block;
+    }
+
+    #footer {
+        position: relative !important; /* CONF-17506 Place the footer at en=
+d of the content */
+        margin: 0;
+        padding: 0;
+        background: none;
+        clear: both;
+    }
+
+    #poweredby {
+        border-top: none;
+        background: none;
+    }
+
+    #poweredby li.print-only {
+        display: list-item;
+        font-style: italic;
+    }
+
+    #poweredby li.noprint {
+        display: none;
+    }
+
+    /* no width controls in print */
+    .wiki-content .table-wrap,
+    .wiki-content p,
+    .panel .codeContent,
+    .panel .codeContent pre,
+    .image-wrap {
+        overflow: visible !important;
+    }
+
+    /* TODO - should this work? */
+    #children-section,
+    #comments-section .comment,
+    #comments-section .comment .comment-body,
+    #comments-section .comment .comment-content,
+    #comments-section .comment p {
+        page-break-inside: avoid;
+    }
+
+    #page-children a {
+        text-decoration: none;
+    }
+
+    /**
+     hide twixies
+
+     the specificity here is a hack because print styles
+     are getting loaded before the base styles. */
+    #comments-section.pageSection .section-header,
+    #comments-section.pageSection .section-title,
+    #children-section.pageSection .section-header,
+    #children-section.pageSection .section-title,
+    .children-show-hide {
+        padding-left: 0;
+        margin-left: 0;
+    }
+
+    .children-show-hide.icon {
+        display: none;
+    }
+
+    /* personal sidebar */
+    .has-personal-sidebar #content {
+        margin-right: 0px;
+    }
+
+    .has-personal-sidebar #content .pageSection {
+        margin-right: 0px;
+    }
+
+    .no-print,
+    .no-print * {
+        display: none !important;
+    }
+}
+-->
+    </style>
+</head>
+<body>
+    <h1>Sub-Category Templates</h1>
+    <div class=3D"Section1">
+        <p>Here's the same 64-row table with the requested spacing =E2=80=
+=94 each status phase (INVESTIGATING / IDENTIFIED / MONITORING / RESOLVED) =
+on its own paragraph with a blank line between:</p>
+<hr>
+<h1 data-nh-numbering=3D"1. " id=3D"SubCategoryTemplates-StatuspageIncident=
+CategoryTemplates=E2=80=94v3(64Rows,Spaced)"><span class=3D"nh-number">1. <=
+/span>Statuspage Incident Category Templates =E2=80=94 v3 (64 Rows, Spaced)=
+</h1>
+<h2 data-nh-numbering=3D"1.1. " id=3D"SubCategoryTemplates-SeverityDefiniti=
+ons"><span class=3D"nh-number">1.1. </span>Severity Definitions</h2>
+<div class=3D"table-wrap">
+ <table class=3D"wrapped confluenceTable">
+  <thead class=3D"">
+   <tr class=3D"">
+    <th class=3D"confluenceTh">Severity</th>
+    <th class=3D"confluenceTh">Level</th>
+    <th class=3D"confluenceTh">Description</th>
+   </tr>
+  </thead>
+  <tbody class=3D"">
+   <tr class=3D"">
+    <td class=3D"confluenceTd"><strong>P1 =E2=80=93 Outage</strong></td>
+    <td class=3D"confluenceTd">Critical Failures</td>
+    <td class=3D"confluenceTd">Complete loss of service or functionality.</=
+td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd"><strong>P2 =E2=80=93 Disruption</strong></td=
+>
+    <td class=3D"confluenceTd">Major Failures</td>
+    <td class=3D"confluenceTd">Critical loss of service or functionality.</=
+td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd"><strong>P3 =E2=80=93 Degradation</strong></t=
+d>
+    <td class=3D"confluenceTd">Minor Failures</td>
+    <td class=3D"confluenceTd">Service remains available with reduced perfo=
+rmance, latency, throughput, or intermittent failures.</td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd"><strong>P4 =E2=80=93 Impairment</strong></td=
+>
+    <td class=3D"confluenceTd">Notification Only (no actual impact)</td>
+    <td class=3D"confluenceTd">Partial loss of specific features/users/rout=
+es while overall service remains operational.</td>
+   </tr>
+  </tbody>
+ </table>
+</div>
+<h2 data-nh-numbering=3D"1.2. " id=3D"SubCategoryTemplates-CadenceReference=
+"><span class=3D"nh-number">1.2. </span>Cadence Reference</h2>
+<div class=3D"table-wrap">
+ <table class=3D"wrapped confluenceTable">
+  <thead class=3D"">
+   <tr class=3D"">
+    <th class=3D"confluenceTh">Severity</th>
+    <th class=3D"confluenceTh">Cadence Line</th>
+   </tr>
+  </thead>
+  <tbody class=3D"">
+   <tr class=3D"">
+    <td class=3D"confluenceTd">P1 =E2=80=93 Outage</td>
+    <td class=3D"confluenceTd">We will provide an update as soon as we have=
+ additional information.</td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">P2 =E2=80=93 Disruption / P3 =E2=80=93 Degra=
+dation</td>
+    <td class=3D"confluenceTd">We will provide the next update within 2 hou=
+rs.</td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">P4 =E2=80=93 Impairment</td>
+    <td class=3D"confluenceTd">We will provide additional details as they b=
+ecome available.</td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">Neptune (all severities)</td>
+    <td class=3D"confluenceTd">We will provide the next update within 15 mi=
+nutes.</td>
+   </tr>
+  </tbody>
+ </table>
+</div>
+<h2 data-nh-numbering=3D"1.3. " id=3D"SubCategoryTemplates-PlaceholderLegen=
+d"><span class=3D"nh-number">1.3. </span>Placeholder Legend</h2>
+<p><code>[REGION]</code> =3D NAM / EU / CAD / AU / Country =C2=B7 <code>GNO=
+C-XXXXX</code> =3D JSM ticket =C2=B7 <code>[SPECIFY ...]</code> =3D fill wi=
+th actual details</p>
+<hr>
+<h2 data-nh-numbering=3D"1.4. " id=3D"SubCategoryTemplates-64-RowCategoryTe=
+mplateLibrary"><span class=3D"nh-number">1.4. </span>64-Row Category Templa=
+te Library</h2>
+<div class=3D"table-wrap">
+ <table class=3D"wrapped relative-table confluenceTable" style=3D"width: 84=
+.6245%;">
+  <colgroup>
+   <col style=3D"width: 2.36648%;">
+   <col style=3D"width: 6.411%;">
+   <col style=3D"width: 5.20625%;">
+   <col style=3D"width: 21.4704%;">
+   <col style=3D"width: 48.8785%;">
+   <col style=3D"width: 15.6564%;">
+  </colgroup>
+  <thead class=3D"">
+   <tr class=3D"">
+    <td style=3D"text-align: center;" class=3D"confluenceTd"><strong>#</str=
+ong></td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd"><strong>Produc=
+t Family</strong></td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd"><strong>Severi=
+ty</strong></td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd"><strong>Generi=
+c Name</strong></td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd"><strong>Generi=
+c Body</strong></td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd"><strong>Review=
+ing SME</strong></td>
+   </tr>
+  </thead>
+  <tbody class=3D"">
+   <tr class=3D"">
+    <td class=3D"confluenceTd">1</td>
+    <td class=3D"confluenceTd">ALMS Platform</td>
+    <td class=3D"confluenceTd">P1 =E2=80=93 Outage</td>
+    <td class=3D"confluenceTd">Service Outage Notification =E2=80=93 ALMS P=
+latform in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">
+     <p><strong>[INVESTIGATING]</strong></p>
+     <p>Semtech has detected an Outage on the ALMS (AirLink Management Serv=
+ice) platform. Our engineering team is actively investigating the issue and=
+ working to restore normal service.</p>
+     <p>Impact: Complete outage =E2=80=94 ALMS is fully unavailable. Custom=
+ers cannot access UI, API, or Device Front End services; all remote device =
+management operations are blocked.</p>
+     <p>We appreciate your patience in this regard. We will provide an upda=
+te as soon as we have additional information.</p>
+     <br>
+     [<strong>IDENTIFIED</strong>]
+     <br>
+     The issue has been identified, and our engineering team is implementin=
+g a fix.
+     <br>
+     <br>
+     [<strong>MONITORING</strong>]
+     <br>
+     A fix has been implemented, and we are monitoring the results.&nbsp; I=
+f no further impact is observed during our monitoring period, we will consi=
+der this resolved.
+     <br>
+     <br>
+     [<strong>RESOLVED</strong>]
+     <br>
+     This incident has been resolved.
+    </td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd">
+     <p>Andre</p>
+    </td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">2</td>
+    <td class=3D"confluenceTd">ALMS Platform</td>
+    <td class=3D"confluenceTd">P2 =E2=80=93 Disruption</td>
+    <td class=3D"confluenceTd">Service Disruption Notification =E2=80=93 AL=
+MS Platform in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[<strong>INVESTIGATING</strong>]
+     <br>
+     =E2=80=A2 Semtech has detected a Disruption on the ALMS (AirLink Manag=
+ement Service) platform.
+     <br>
+     =E2=80=A2 Our engineering team is actively investigating the issue and=
+ working to restore normal service.
+     <br>
+     =E2=80=A2 Impact: Major disruption =E2=80=94 most customers cannot use=
+ ALMS UI, API, or Device Front End services; provisioning and device manage=
+ment operations are failing.
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+the next update within 2 hours.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our engineering team is i=
+mplementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd">Andre</td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">3</td>
+    <td class=3D"confluenceTd">ALMS Platform</td>
+    <td class=3D"confluenceTd">P3 =E2=80=93 Degradation</td>
+    <td class=3D"confluenceTd">Service Degradation Notification =E2=80=93 A=
+LMS Platform in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected a Degradation on the ALMS (AirLink Mana=
+gement Service) platform.
+     <br>
+     =E2=80=A2 Our engineering team is actively investigating the issue and=
+ working to restore normal service.
+     <br>
+     =E2=80=A2 Impact: Reduced performance =E2=80=94 customers may experien=
+ce slowness, intermittent failures, or delayed responses on ALMS UI, API, o=
+r Device Front End services.
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+the next update within 2 hours.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our engineering team is i=
+mplementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd">Andre</td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">4</td>
+    <td class=3D"confluenceTd">ALMS Platform</td>
+    <td class=3D"confluenceTd">P4 =E2=80=93 Impairment</td>
+    <td class=3D"confluenceTd">Service Impairment Notification =E2=80=93 AL=
+MS Platform in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected an Impairment on the ALMS (AirLink Mana=
+gement Service) platform.
+     <br>
+     =E2=80=A2 Our engineering team is actively investigating the issue and=
+ working to restore normal service.
+     <br>
+     =E2=80=A2 Impact: Notification only =E2=80=94 a specific feature or en=
+dpoint is impaired; overall ALMS platform remains functional. No broad cust=
+omer impact expected.
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+additional details as they become available.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our engineering team is i=
+mplementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd">Andre</td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">5</td>
+    <td class=3D"confluenceTd">AirLink Mobility Manager (AMM)</td>
+    <td class=3D"confluenceTd">P1 =E2=80=93 Outage</td>
+    <td class=3D"confluenceTd">Service Outage Notification =E2=80=93 AirLin=
+k Mobility Manager (AMM) in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected an Outage on [SPECIFY AMM INSTANCE, e.g=
+., AMM10].
+     <br>
+     =E2=80=A2 Our engineers have been engaged and are actively investigati=
+ng.
+     <br>
+     =E2=80=A2 Impact: Complete AMM instance outage =E2=80=94 customers can=
+not access the affected AMM instance; all mobility management services on t=
+his instance are unavailable.
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+an update as soon as we have additional information.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our engineering team is i=
+mplementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd">Jogesh</td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">6</td>
+    <td class=3D"confluenceTd">AirLink Mobility Manager (AMM)</td>
+    <td class=3D"confluenceTd">P2 =E2=80=93 Disruption</td>
+    <td class=3D"confluenceTd">Service Disruption Notification =E2=80=93 Ai=
+rLink Mobility Manager (AMM) in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected a Disruption on [SPECIFY AMM INSTANCE, =
+e.g., AMM10].
+     <br>
+     =E2=80=A2 Our engineers have been engaged and are actively investigati=
+ng.
+     <br>
+     =E2=80=A2 Impact: Major disruption =E2=80=94 most customers on the aff=
+ected AMM instance encounter service failures, HTTP timeouts, or DNS lookup=
+ errors.
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+the next update within 2 hours.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our engineering team is i=
+mplementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd">Jogesh</td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">7</td>
+    <td class=3D"confluenceTd">AirLink Mobility Manager (AMM)</td>
+    <td class=3D"confluenceTd">P3 =E2=80=93 Degradation</td>
+    <td class=3D"confluenceTd">Service Degradation Notification =E2=80=93 A=
+irLink Mobility Manager (AMM) in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected a Degradation on [SPECIFY AMM INSTANCE,=
+ e.g., AMM10].
+     <br>
+     =E2=80=A2 Our engineers have been engaged and are actively investigati=
+ng.
+     <br>
+     =E2=80=A2 Impact: Reduced performance =E2=80=94 intermittent slowness,=
+ timeouts, or delayed responses on the affected AMM instance.
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+the next update within 2 hours.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our engineering team is i=
+mplementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd">Jogesh</td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">8</td>
+    <td class=3D"confluenceTd">AirLink Mobility Manager (AMM)</td>
+    <td class=3D"confluenceTd">P4 =E2=80=93 Impairment</td>
+    <td class=3D"confluenceTd">Service Impairment Notification =E2=80=93 Ai=
+rLink Mobility Manager (AMM) in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected an Impairment on [SPECIFY AMM INSTANCE,=
+ e.g., AMM10].
+     <br>
+     =E2=80=A2 Our engineers have been engaged and are actively investigati=
+ng.
+     <br>
+     =E2=80=A2 Impact: Notification only =E2=80=94 a specific feature on th=
+e AMM instance is impaired; overall AMM service remains operational.
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+additional details as they become available.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our engineering team is i=
+mplementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd">Jogesh</td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">9</td>
+    <td class=3D"confluenceTd">AirVantage Platform</td>
+    <td class=3D"confluenceTd">P1 =E2=80=93 Outage</td>
+    <td class=3D"confluenceTd">Service Outage Notification =E2=80=93 AirVan=
+tage Platform in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected an Outage on the AirVantage Platform in=
+ the [REGION] region.
+     <br>
+     =E2=80=A2 Our engineering team is actively working to resolve the issu=
+e and restore normal service.
+     <br>
+     =E2=80=A2 Impact: Complete AirVantage outage in [REGION] =E2=80=94 UI,=
+ API, provisioning, and data push services are all unavailable.
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+an update as soon as we have additional information.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our engineering team is i=
+mplementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd">Pascal</td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">10</td>
+    <td class=3D"confluenceTd">AirVantage Platform</td>
+    <td class=3D"confluenceTd">P2 =E2=80=93 Disruption</td>
+    <td class=3D"confluenceTd">Service Disruption Notification =E2=80=93 Ai=
+rVantage Platform in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected a Disruption on the AirVantage Platform=
+ in the [REGION] region.
+     <br>
+     =E2=80=A2 Our engineering team is actively working to resolve the issu=
+e and restore normal service.
+     <br>
+     =E2=80=A2 Impact: Major disruption =E2=80=94 most AirVantage functions=
+ in [REGION] (UI, API, provisioning, data push) are affected. Traffic and d=
+evice data management may remain functional.
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+the next update within 2 hours.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our engineering team is i=
+mplementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd">Pascal</td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">11</td>
+    <td class=3D"confluenceTd">AirVantage Platform</td>
+    <td class=3D"confluenceTd">P3 =E2=80=93 Degradation</td>
+    <td class=3D"confluenceTd">Service Degradation Notification =E2=80=93 A=
+irVantage Platform in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">
+     <p>[INVESTIGATING]
+      <br>
+      =E2=80=A2 Semtech has detected a Degradation on the AirVantage Platfo=
+rm in the [REGION] region.
+      <br>
+      =E2=80=A2 Our engineering team is actively working to resolve the iss=
+ue and restore normal service.
+      <br>
+      =E2=80=A2 Impact: Reduced performance =E2=80=94 Affected: [SPECIFY =
+=E2=80=94 e.g., delays in data push for connectivity usage, alerts based on=
+ connectivity data, provisioning operations, UI access, or API responses].<=
+/p>
+     <p>Unaffected: [SPECIFY =E2=80=94 e.g., traffic, device data managemen=
+t, connectivity usage].
+      <br>
+      =E2=80=A2 We appreciate your patience in this regard. We will provide=
+ the next update within 2 hours.
+      <br>
+      <br>
+      [IDENTIFIED]
+      <br>
+      =E2=80=A2 The issue has been identified, and our engineering team is =
+implementing a fix.
+      <br>
+      <br>
+      [MONITORING]
+      <br>
+      =E2=80=A2 A fix has been implemented, and we are monitoring the resul=
+ts.
+      <br>
+      =E2=80=A2 If no further impact is observed during our monitoring peri=
+od, we will consider this resolved.
+      <br>
+      <br>
+      [RESOLVED]
+      <br>
+      =E2=80=A2 This incident has been resolved.</p>
+    </td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd">
+     <p>Pascal</p>
+    </td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">12</td>
+    <td class=3D"confluenceTd">AirVantage Platform</td>
+    <td class=3D"confluenceTd">P4 =E2=80=93 Impairment</td>
+    <td class=3D"confluenceTd">Service Impairment Notification =E2=80=93 Ai=
+rVantage Platform in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected an Impairment on the AirVantage Platfor=
+m in the [REGION] region.
+     <br>
+     =E2=80=A2 Our engineering team is actively working to resolve the issu=
+e and restore normal service.
+     <br>
+     =E2=80=A2 Impact: Notification only =E2=80=94 a specific feature or en=
+dpoint is impaired; overall AirVantage platform remains operational.
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+additional details as they become available.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our engineering team is i=
+mplementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd">Pascal</td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">13</td>
+    <td class=3D"confluenceTd">Broadband Access / iMaestro</td>
+    <td class=3D"confluenceTd">P1 =E2=80=93 Outage</td>
+    <td class=3D"confluenceTd">Service Outage Notification =E2=80=93 Broadb=
+and Access / iMaestro Platform in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected an Outage on the [SPECIFY =E2=80=94 Bro=
+adband Access connectivity / iMaestro Platform].
+     <br>
+     =E2=80=A2 Our engineering team is investigating to determine the cause=
+ and scope of the impact.
+     <br>
+     =E2=80=A2 Impact: Complete outage =E2=80=94 no Broadband Access connec=
+tivity or iMaestro platform access; all customer Data services are down.
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+an update as soon as we have additional information.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our engineering team is i=
+mplementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd">Jason Haak</td=
+>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">14</td>
+    <td class=3D"confluenceTd">Broadband Access / iMaestro</td>
+    <td class=3D"confluenceTd">P2 =E2=80=93 Disruption</td>
+    <td class=3D"confluenceTd">Service Disruption Notification =E2=80=93 Br=
+oadband Access / iMaestro Platform in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected a Disruption on the [SPECIFY =E2=80=94 =
+Broadband Access connectivity / iMaestro Platform].
+     <br>
+     =E2=80=A2 Our engineering team is investigating to determine the cause=
+ and scope of the impact.
+     <br>
+     =E2=80=A2 Impact: Major disruption =E2=80=94 most Broadband Access cus=
+tomers unable to establish or maintain network connectivity and Data servic=
+es.
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+the next update within 2 hours.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our engineering team is i=
+mplementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd">Jason Haak</td=
+>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">15</td>
+    <td class=3D"confluenceTd">Broadband Access / iMaestro</td>
+    <td class=3D"confluenceTd">P3 =E2=80=93 Degradation</td>
+    <td class=3D"confluenceTd">Service Degradation Notification =E2=80=93 B=
+roadband Access / iMaestro Platform in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected a Degradation on the [SPECIFY =E2=80=94=
+ Broadband Access connectivity / iMaestro Platform].
+     <br>
+     =E2=80=A2 Our engineering team is investigating to determine the cause=
+ and scope of the impact.
+     <br>
+     =E2=80=A2 Impact: Reduced performance =E2=80=94 intermittent failures,=
+ slower throughput, or degraded Data services for Broadband Access customer=
+s.
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+the next update within 2 hours.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our engineering team is i=
+mplementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd">Jason Haak</td=
+>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">16</td>
+    <td class=3D"confluenceTd">Broadband Access / iMaestro</td>
+    <td class=3D"confluenceTd">P4 =E2=80=93 Impairment</td>
+    <td class=3D"confluenceTd">Service Impairment Notification =E2=80=93 Br=
+oadband Access / iMaestro Platform in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected an Impairment on the [SPECIFY =E2=80=94=
+ Broadband Access connectivity / iMaestro Platform].
+     <br>
+     =E2=80=A2 Our engineering team is investigating to determine the cause=
+ and scope of the impact.
+     <br>
+     =E2=80=A2 Impact: Notification only =E2=80=94 a specific route or endp=
+oint affected; overall Broadband Access / iMaestro remains available.
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+additional details as they become available.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our engineering team is i=
+mplementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd">Jason Haak</td=
+>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">17</td>
+    <td class=3D"confluenceTd">Enhanced Carrier Connectivity (ECC / Carrier=
++)</td>
+    <td class=3D"confluenceTd">P1 =E2=80=93 Outage</td>
+    <td class=3D"confluenceTd">Service Outage Notification =E2=80=93 Enhanc=
+ed Carrier Connectivity (ECC / Carrier+) in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected an Outage affecting Carrier+ / ECC conn=
+ectivity via [SPECIFY CARRIER =E2=80=94 AT&amp;T / Verizon / Rogers / T-Mob=
+ile / MES] in the [REGION] region.
+     <br>
+     =E2=80=A2 Our teams have engaged the carrier partner and are working t=
+o resolve the issue.
+     <br>
+     =E2=80=A2 Impact: Complete outage on [CARRIER] =E2=80=94 ECC customers=
+ cannot use Data, SMS, or Voice services or network connectivity via this c=
+arrier. Smart Connectivity services are unaffected.
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+an update as soon as we have additional information.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our carrier partner is im=
+plementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd">Minh</td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">18</td>
+    <td class=3D"confluenceTd">Enhanced Carrier Connectivity (ECC / Carrier=
++)</td>
+    <td class=3D"confluenceTd">P2 =E2=80=93 Disruption</td>
+    <td class=3D"confluenceTd">Service Disruption Notification =E2=80=93 En=
+hanced Carrier Connectivity (ECC / Carrier+) in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected a Disruption affecting Carrier+ / ECC c=
+onnectivity via [SPECIFY CARRIER =E2=80=94 AT&amp;T / Verizon / Rogers / T-=
+Mobile / MES] in the [REGION] region.
+     <br>
+     =E2=80=A2 Our teams have engaged the carrier partner and are working t=
+o resolve the issue.
+     <br>
+     =E2=80=A2 Impact: Major disruption on [CARRIER] =E2=80=94 most ECC cus=
+tomers experience failures in Data, SMS, and Voice services and network con=
+nectivity. Smart Connectivity services are unaffected.
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+the next update within 2 hours.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our carrier partner is im=
+plementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd">Minh</td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">19</td>
+    <td class=3D"confluenceTd">Enhanced Carrier Connectivity (ECC / Carrier=
++)</td>
+    <td class=3D"confluenceTd">P3 =E2=80=93 Degradation</td>
+    <td class=3D"confluenceTd">Service Degradation Notification =E2=80=93 E=
+nhanced Carrier Connectivity (ECC / Carrier+) in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected a Degradation affecting Carrier+ / ECC =
+connectivity via [SPECIFY CARRIER =E2=80=94 AT&amp;T / Verizon / Rogers / T=
+-Mobile / MES] in the [REGION] region.
+     <br>
+     =E2=80=A2 Our teams have engaged the carrier partner and are working t=
+o resolve the issue.
+     <br>
+     =E2=80=A2 Impact: Reduced performance on [CARRIER] =E2=80=94 ECC custo=
+mers may experience delays, throughput reduction, or intermittent failures =
+in Data, SMS, and Voice services.
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+the next update within 2 hours.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our carrier partner is im=
+plementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd">Minh</td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">20</td>
+    <td class=3D"confluenceTd">Enhanced Carrier Connectivity (ECC / Carrier=
++)</td>
+    <td class=3D"confluenceTd">P4 =E2=80=93 Impairment</td>
+    <td class=3D"confluenceTd">Service Impairment Notification =E2=80=93 En=
+hanced Carrier Connectivity (ECC / Carrier+) in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected an Impairment affecting Carrier+ / ECC =
+connectivity via [SPECIFY CARRIER =E2=80=94 AT&amp;T / Verizon / Rogers / T=
+-Mobile / MES] in the [REGION] region.
+     <br>
+     =E2=80=A2 Our teams have engaged the carrier partner and are working t=
+o resolve the issue.
+     <br>
+     =E2=80=A2 Impact: Notification only =E2=80=94 a specific route or feat=
+ure on [CARRIER] is impaired; overall ECC service remains available. No bro=
+ad customer impact expected.
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+additional details as they become available.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our carrier partner is im=
+plementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd">Minh</td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">21</td>
+    <td class=3D"confluenceTd">Maingate Services</td>
+    <td class=3D"confluenceTd">P1 =E2=80=93 Outage</td>
+    <td class=3D"confluenceTd">Service Outage Notification =E2=80=93 Mainga=
+te Services in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected an Outage with Maingate services affect=
+ing [SPECIFY =E2=80=94 Telia (Swedish SIMs) / DNA (Finnish SIMs) / SW (Fren=
+ch SIMs) / iGate / SMS Connect].
+     <br>
+     =E2=80=A2 Our engineers are working with the partner carrier to determ=
+ine the cause and scope of the impact.
+     <br>
+     =E2=80=A2 Impact: Complete outage =E2=80=94 no [SPECIFY] Maingate serv=
+ices available; Data, SMS, Voice, or CSD services fully unavailable.
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+an update as soon as we have additional information.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our partner carrier is im=
+plementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd">Marcel</td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">22</td>
+    <td class=3D"confluenceTd">Maingate Services</td>
+    <td class=3D"confluenceTd">P2 =E2=80=93 Disruption</td>
+    <td class=3D"confluenceTd">Service Disruption Notification =E2=80=93 Ma=
+ingate Services in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected a Disruption with Maingate services aff=
+ecting [SPECIFY =E2=80=94 Telia (Swedish SIMs) / DNA (Finnish SIMs) / SW (F=
+rench SIMs) / iGate / SMS Connect].
+     <br>
+     =E2=80=A2 Our engineers are working with the partner carrier to determ=
+ine the cause and scope of the impact.
+     <br>
+     =E2=80=A2 Impact: Major disruption =E2=80=94 most customers on [SPECIF=
+Y] Maingate experience failures in Data, SMS, Voice, or CSD services.
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+the next update within 2 hours.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our partner carrier is im=
+plementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd">Marcel</td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">23</td>
+    <td class=3D"confluenceTd">Maingate Services</td>
+    <td class=3D"confluenceTd">P3 =E2=80=93 Degradation</td>
+    <td class=3D"confluenceTd">Service Degradation Notification =E2=80=93 M=
+aingate Services in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected a Degradation with Maingate services af=
+fecting [SPECIFY =E2=80=94 Telia (Swedish SIMs) / DNA (Finnish SIMs) / SW (=
+French SIMs) / iGate / SMS Connect].
+     <br>
+     =E2=80=A2 Our engineers are working with the partner carrier to determ=
+ine the cause and scope of the impact.
+     <br>
+     =E2=80=A2 Impact: Reduced performance =E2=80=94 customers may experien=
+ce delays or intermittent failures in Data, SMS, Voice, or CSD services on =
+[SPECIFY] Maingate.
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+the next update within 2 hours.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our partner carrier is im=
+plementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd">Marcel</td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">24</td>
+    <td class=3D"confluenceTd">Maingate Services</td>
+    <td class=3D"confluenceTd">P4 =E2=80=93 Impairment</td>
+    <td class=3D"confluenceTd">Service Impairment Notification =E2=80=93 Ma=
+ingate Services in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected an Impairment with Maingate services af=
+fecting [SPECIFY =E2=80=94 Telia (Swedish SIMs) / DNA (Finnish SIMs) / SW (=
+French SIMs) / iGate / SMS Connect].
+     <br>
+     =E2=80=A2 Our engineers are working with the partner carrier to determ=
+ine the cause and scope of the impact.
+     <br>
+     =E2=80=A2 Impact: Notification only =E2=80=94 a specific route or feat=
+ure is affected; overall Maingate service remains available.
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+additional details as they become available.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our partner carrier is im=
+plementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd">Marcel</td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">25</td>
+    <td class=3D"confluenceTd">Smart Connectivity =E2=80=93 ADVANCED</td>
+    <td class=3D"confluenceTd">P1 =E2=80=93 Outage</td>
+    <td class=3D"confluenceTd">Service Outage Notification =E2=80=93 ADVANC=
+ED SIM Subscriptions in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected an Outage for ADVANCED SIM subscription=
+s in [REGION].
+     <br>
+     =E2=80=A2 Devices currently present in this region may find difficulty=
+ establishing a new data session; frequent disconnection from the network m=
+ay be encountered for existing sessions.
+     <br>
+     =E2=80=A2 We have reported the issue to our partner carrier, and an in=
+vestigation to determine the scope and cause is underway.
+     <br>
+     =E2=80=A2 Impact: Complete outage =E2=80=94 ADVANCED SIM devices in [R=
+EGION] cannot establish Data, SMS, or Voice services on any available netwo=
+rk.
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+an update as soon as we have additional information.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our partner carrier is im=
+plementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd"><span style=3D=
+"color:#333333;">S=C3=A9bastien</span></td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">26</td>
+    <td class=3D"confluenceTd">Smart Connectivity =E2=80=93 ADVANCED</td>
+    <td class=3D"confluenceTd">P2 =E2=80=93 Disruption</td>
+    <td class=3D"confluenceTd">Service Disruption Notification =E2=80=93 AD=
+VANCED SIM Subscriptions in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected a Disruption for ADVANCED SIM subscript=
+ions in [REGION].
+     <br>
+     =E2=80=A2 Devices currently present in this region may find difficulty=
+ establishing a new data session; frequent disconnection from the network m=
+ay be encountered for existing sessions.
+     <br>
+     =E2=80=A2 We have reported the issue to our partner carrier, and an in=
+vestigation to determine the scope and cause is underway.
+     <br>
+     =E2=80=A2 Impact: Major disruption =E2=80=94 most ADVANCED SIM devices=
+ in [REGION] unable to establish Data, SMS or Voice services; multi-IMSI sw=
+itch may be attempting alternate networks.
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+the next update within 2 hours.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our partner carrier is im=
+plementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd"><span style=3D=
+"color:#333333;">S=C3=A9bastien</span></td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">27</td>
+    <td class=3D"confluenceTd">Smart Connectivity =E2=80=93 ADVANCED</td>
+    <td class=3D"confluenceTd">P3 =E2=80=93 Degradation</td>
+    <td class=3D"confluenceTd">Service Degradation Notification =E2=80=93 A=
+DVANCED SIM Subscriptions in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected a Degradation for ADVANCED SIM subscrip=
+tions in [REGION].
+     <br>
+     =E2=80=A2 Devices currently present in this region may find difficulty=
+ establishing a new data session; frequent disconnection from the network m=
+ay be encountered for existing sessions.
+     <br>
+     =E2=80=A2 We have reported the issue to our partner carrier, and an in=
+vestigation to determine the scope and cause is underway.
+     <br>
+     =E2=80=A2 Impact: Reduced performance =E2=80=94 impacted devices may e=
+xperience delays or intermittent failures in Data, SMS,&nbsp; or Voice serv=
+ices in [REGION]. Devices must be trying Multi-IMSI switch &amp; attempting=
+ session establishment via alternate networks.
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+the next update within 2 hours.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our partner carrier is im=
+plementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd"><span style=3D=
+"color:#333333;">S=C3=A9bastien</span></td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">28</td>
+    <td class=3D"confluenceTd">Smart Connectivity =E2=80=93 ADVANCED</td>
+    <td class=3D"confluenceTd">P4 =E2=80=93 Impairment</td>
+    <td class=3D"confluenceTd">Service Impairment Notification =E2=80=93 AD=
+VANCED SIM Subscriptions in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected an Impairment for ADVANCED SIM subscrip=
+tions in [REGION].
+     <br>
+     =E2=80=A2 Devices currently present in this region may find difficulty=
+ establishing a new data session; frequent disconnection from the network m=
+ay be encountered for existing sessions.
+     <br>
+     =E2=80=A2 We have reported the issue to our partner carrier, and an in=
+vestigation to determine the scope and cause is underway.
+     <br>
+     =E2=80=A2 Impact: Notification only =E2=80=94 a specific route or feat=
+ure is affected; overall ADVANCED SIM service remains available in [REGION]=
+. Devices must be trying Multi-IMSI switch &amp; attempting session establi=
+shment via alternate networks.
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+additional details as they become available.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our partner carrier is im=
+plementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd"><span style=3D=
+"color:#333333;">S=C3=A9bastien</span></td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">29</td>
+    <td class=3D"confluenceTd">Smart Connectivity =E2=80=93 ESSENTIALS1</td=
+>
+    <td class=3D"confluenceTd">P1 =E2=80=93 Outage</td>
+    <td class=3D"confluenceTd">Service Outage Notification =E2=80=93 ESSENT=
+IALS1 SIM Subscriptions in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected an Outage for ESSENTIALS1 SIM subscript=
+ions in [REGION].
+     <br>
+     =E2=80=A2 Devices currently present in this region are facing difficul=
+ty establishing a new data session; frequent disconnection from the network=
+ may be encountered for existing sessions.
+     <br>
+     =E2=80=A2 We have reported the issue to our partner carrier, and an in=
+vestigation to determine the scope and cause is underway.
+     <br>
+     =E2=80=A2 Impact: Complete outage =E2=80=94 ESSENTIALS1 SIM devices in=
+ [REGION] cannot establish Data, SMS, or Voice services.
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+an update as soon as we have additional information.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our partner carrier is im=
+plementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd"><span style=3D=
+"color:#333333;">S=C3=A9bastien</span></td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">30</td>
+    <td class=3D"confluenceTd">Smart Connectivity =E2=80=93 ESSENTIALS1</td=
+>
+    <td class=3D"confluenceTd">P2 =E2=80=93 Disruption</td>
+    <td class=3D"confluenceTd">Service Disruption Notification =E2=80=93 ES=
+SENTIALS1 SIM Subscriptions in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected a Disruption for ESSENTIALS1 SIM subscr=
+iptions in [REGION].
+     <br>
+     =E2=80=A2 Most of the Devices currently present in this region may fin=
+d difficulty establishing a new data session; frequent disconnection from t=
+he network may be encountered for existing sessions.
+     <br>
+     =E2=80=A2 We have reported the issue to our partner carrier, and an in=
+vestigation to determine the scope and cause is underway.
+     <br>
+     =E2=80=A2 Impact: Major disruption =E2=80=94 most ESSENTIALS1 SIM devi=
+ces in [REGION] unable to establish new data sessions; existing sessions dr=
+opping frequently. SMS &amp; Voice services are also impacted.
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+the next update within 2 hours.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our partner carrier is im=
+plementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd"><span style=3D=
+"color:#333333;">S=C3=A9bastien</span></td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">31</td>
+    <td class=3D"confluenceTd">Smart Connectivity =E2=80=93 ESSENTIALS1</td=
+>
+    <td class=3D"confluenceTd">P3 =E2=80=93 Degradation</td>
+    <td class=3D"confluenceTd">Service Degradation Notification =E2=80=93 E=
+SSENTIALS1 SIM Subscriptions in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected a Degradation for ESSENTIALS1 SIM subsc=
+riptions in [REGION].
+     <br>
+     =E2=80=A2Some of the Devices currently present in this region may find=
+ difficulty establishing a new data session; frequent disconnection from th=
+e network may be encountered for existing sessions.
+     <br>
+     =E2=80=A2 We have reported the issue to our partner carrier, and an in=
+vestigation to determine the scope and cause is underway.
+     <br>
+     =E2=80=A2 Impact: Reduced performance =E2=80=94 impacted devices may e=
+xperience delays in establishing Data, SMS, and Voice services in [REGION].
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+the next update within 2 hours.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our partner carrier is im=
+plementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd"><span style=3D=
+"color:#333333;">S=C3=A9bastien</span></td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">32</td>
+    <td class=3D"confluenceTd">Smart Connectivity =E2=80=93 ESSENTIALS1</td=
+>
+    <td class=3D"confluenceTd">P4 =E2=80=93 Impairment</td>
+    <td class=3D"confluenceTd">Service Impairment Notification =E2=80=93 ES=
+SENTIALS1 SIM Subscriptions in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected an Impairment for ESSENTIALS1 SIM subsc=
+riptions in [REGION].
+     <br>
+     =E2=80=A2 Devices currently present in this region may find difficulty=
+ establishing a new data session; frequent disconnection from the network m=
+ay be encountered for existing sessions.
+     <br>
+     =E2=80=A2 We have reported the issue to our partner carrier, and an in=
+vestigation to determine the scope and cause is underway.
+     <br>
+     =E2=80=A2 Impact: Notification only =E2=80=94 a specific route or feat=
+ure is affected; overall ESSENTIALS1 SIM service remains available in [REGI=
+ON].
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+additional details as they become available.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our partner carrier is im=
+plementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd"><span style=3D=
+"color:#333333;">S=C3=A9bastien</span></td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">33</td>
+    <td class=3D"confluenceTd">Smart Connectivity =E2=80=93 ESSENTIALS2</td=
+>
+    <td class=3D"confluenceTd">P1 =E2=80=93 Outage</td>
+    <td class=3D"confluenceTd">Service Outage Notification =E2=80=93 ESSENT=
+IALS2 SIM Subscriptions in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected an Outage for ESSENTIALS2 SIM subscript=
+ions in [REGION].
+     <br>
+     =E2=80=A2 Devices currently present in this region are facing difficul=
+ty establishing a new data session; frequent disconnection from the network=
+ may be encountered for existing sessions.
+     <br>
+     =E2=80=A2 We are working with our partner carrier to determine the sco=
+pe and cause.
+     <br>
+     =E2=80=A2 Impact: Complete outage =E2=80=94 ESSENTIALS2 SIM devices in=
+ [REGION] cannot establish Data, SMS&nbsp;or Voice services.
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+an update as soon as we have additional information.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our partner carrier is im=
+plementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd"><span style=3D=
+"color:#333333;">S=C3=A9bastien</span></td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">34</td>
+    <td class=3D"confluenceTd">Smart Connectivity =E2=80=93 ESSENTIALS2</td=
+>
+    <td class=3D"confluenceTd">P2 =E2=80=93 Disruption</td>
+    <td class=3D"confluenceTd">Service Disruption Notification =E2=80=93 ES=
+SENTIALS2 SIM Subscriptions in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected a Disruption for ESSENTIALS2 SIM subscr=
+iptions in [REGION].
+     <br>
+     =E2=80=A2 Most Devices currently present in this region may find diffi=
+culty establishing a new data session; frequent disconnection from the netw=
+ork may be encountered for existing sessions.
+     <br>
+     =E2=80=A2 We are working with our partner carrier to determine the sco=
+pe and cause.
+     <br>
+     =E2=80=A2 Impact: Major disruption =E2=80=94 most ESSENTIALS2 SIM devi=
+ces in [REGION] unable to establish new data sessions; existing sessions dr=
+opping frequently. SMS &amp; Voice services are also impacted.
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+the next update within 2 hours.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our partner carrier is im=
+plementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd"><span style=3D=
+"color:#333333;">S=C3=A9bastien</span></td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">35</td>
+    <td class=3D"confluenceTd">Smart Connectivity =E2=80=93 ESSENTIALS2</td=
+>
+    <td class=3D"confluenceTd">P3 =E2=80=93 Degradation</td>
+    <td class=3D"confluenceTd">Service Degradation Notification =E2=80=93 E=
+SSENTIALS2 SIM Subscriptions in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected a Degradation for ESSENTIALS2 SIM subsc=
+riptions in [REGION].
+     <br>
+     =E2=80=A2 Some of the Devices currently present in this region may fin=
+d difficulty establishing a new data session; frequent disconnection from t=
+he network may be encountered for existing sessions.
+     <br>
+     =E2=80=A2 We are working with our partner carrier to determine the sco=
+pe and cause.
+     <br>
+     =E2=80=A2 Impact: Reduced performance =E2=80=94 impacted devices may e=
+xperience delays or degradation in Data, SMS&nbsp;and Voice services in [RE=
+GION].
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+the next update within 2 hours.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our partner carrier is im=
+plementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd"><span style=3D=
+"color:#333333;">S=C3=A9bastien</span></td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">36</td>
+    <td class=3D"confluenceTd">Smart Connectivity =E2=80=93 ESSENTIALS2</td=
+>
+    <td class=3D"confluenceTd">P4 =E2=80=93 Impairment</td>
+    <td class=3D"confluenceTd">Service Impairment Notification =E2=80=93 ES=
+SENTIALS2 SIM Subscriptions in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected an Impairment for ESSENTIALS2 SIM subsc=
+riptions in [REGION].
+     <br>
+     =E2=80=A2 Devices currently present in this region may find difficulty=
+ establishing a new data session; frequent disconnection from the network m=
+ay be encountered for existing sessions.
+     <br>
+     =E2=80=A2 We are working with our partner carrier to determine the sco=
+pe and cause.
+     <br>
+     =E2=80=A2 Impact: Notification only =E2=80=94 a specific route or feat=
+ure is affected; overall ESSENTIALS2 SIM service remains available in [REGI=
+ON].
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+additional details as they become available.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our partner carrier is im=
+plementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd"><span style=3D=
+"color:#333333;">S=C3=A9bastien</span></td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">37</td>
+    <td class=3D"confluenceTd">Smart Connectivity =E2=80=93 ESSENTIALS3</td=
+>
+    <td class=3D"confluenceTd">P1 =E2=80=93 Outage</td>
+    <td class=3D"confluenceTd">Service Outage Notification =E2=80=93 ESSENT=
+IALS3 SIM Subscriptions in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected an Outage for ESSENTIALS3 SIM subscript=
+ions in [REGION].
+     <br>
+     =E2=80=A2 Devices currently present in this region are facing difficul=
+ty establishing a new data session; frequent disconnection from the network=
+ may be encountered for existing sessions.
+     <br>
+     =E2=80=A2 We have reported the issue to our partner carrier, and an in=
+vestigation to determine the scope and cause is underway.
+     <br>
+     =E2=80=A2 Impact: Complete outage =E2=80=94 ESSENTIALS3 SIM devices in=
+ [REGION] cannot establish Data, SMS&nbsp;or Voice services.
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+an update as soon as we have additional information.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our partner carrier is im=
+plementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd"><span style=3D=
+"color:#333333;">S=C3=A9bastien</span></td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">38</td>
+    <td class=3D"confluenceTd">Smart Connectivity =E2=80=93 ESSENTIALS3</td=
+>
+    <td class=3D"confluenceTd">P2 =E2=80=93 Disruption</td>
+    <td class=3D"confluenceTd">Service Disruption Notification =E2=80=93 ES=
+SENTIALS3 SIM Subscriptions in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected a Disruption for ESSENTIALS3 SIM subscr=
+iptions in [REGION].
+     <br>
+     =E2=80=A2 Most of the Devices currently present in this region may fin=
+d difficulty establishing a new data session; frequent disconnection from t=
+he network may be encountered for existing sessions.
+     <br>
+     =E2=80=A2 We have reported the issue to our partner carrier, and an in=
+vestigation to determine the scope and cause is underway.
+     <br>
+     =E2=80=A2 Impact: Major disruption =E2=80=94 most ESSENTIALS3 SIM devi=
+ces in [REGION] unable to establish new data sessions; existing sessions dr=
+opping frequently. SMS &amp; Voice services are also impacted.
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+the next update within 2 hours.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our partner carrier is im=
+plementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd"><span style=3D=
+"color:#333333;">S=C3=A9bastien</span></td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">39</td>
+    <td class=3D"confluenceTd">Smart Connectivity =E2=80=93 ESSENTIALS3</td=
+>
+    <td class=3D"confluenceTd">P3 =E2=80=93 Degradation</td>
+    <td class=3D"confluenceTd">Service Degradation Notification =E2=80=93 E=
+SSENTIALS3 SIM Subscriptions in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected a Degradation for ESSENTIALS3 SIM subsc=
+riptions in [REGION].
+     <br>
+     =E2=80=A2Some of the Devices currently present in this region may find=
+ difficulty establishing a new data session; frequent disconnection from th=
+e network may be encountered for existing sessions.
+     <br>
+     =E2=80=A2 We have reported the issue to our partner carrier, and an in=
+vestigation to determine the scope and cause is underway.
+     <br>
+     =E2=80=A2 Impact: Reduced performance =E2=80=94 impacted devices may e=
+xperience delays in establishing Data, SMS&nbsp;or Voice services in [REGIO=
+N].
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+the next update within 2 hours.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our partner carrier is im=
+plementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd"><span style=3D=
+"color:#333333;">S=C3=A9bastien</span></td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">40</td>
+    <td class=3D"confluenceTd">Smart Connectivity =E2=80=93 ESSENTIALS3</td=
+>
+    <td class=3D"confluenceTd">P4 =E2=80=93 Impairment</td>
+    <td class=3D"confluenceTd">Service Impairment Notification =E2=80=93 ES=
+SENTIALS3 SIM Subscriptions in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected an Impairment for ESSENTIALS3 SIM subsc=
+riptions in [REGION].
+     <br>
+     =E2=80=A2 Devices currently present in this region may find difficulty=
+ establishing a new data session; frequent disconnection from the network m=
+ay be encountered for existing sessions.
+     <br>
+     =E2=80=A2 We have reported the issue to our partner carrier, and an in=
+vestigation to determine the scope and cause is underway.
+     <br>
+     =E2=80=A2 Impact: Notification only =E2=80=94 a specific route or feat=
+ure is affected; overall ESSENTIALS3 SIM service remains available in [REGI=
+ON].
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+additional details as they become available.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our partner carrier is im=
+plementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd"><span style=3D=
+"color:#333333;">S=C3=A9bastien</span></td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">41</td>
+    <td class=3D"confluenceTd">Smart Connectivity =E2=80=93 ESSENTIALS4</td=
+>
+    <td class=3D"confluenceTd">P1 =E2=80=93 Outage</td>
+    <td class=3D"confluenceTd">Service Outage Notification =E2=80=93 ESSENT=
+IALS4 SIM Subscriptions in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected an Outage for ESSENTIALS4 SIM subscript=
+ions in [REGION].
+     <br>
+     =E2=80=A2 Devices currently present in this region are finding difficu=
+lty establishing a new data session; frequent disconnection from the networ=
+k may be encountered for existing sessions.
+     <br>
+     =E2=80=A2 Our Engineers are actively working to fix the issue.
+     <br>
+     =E2=80=A2 Impact: Complete outage =E2=80=94 ESSENTIALS4 SIM devices in=
+ [REGION] cannot establish Data&nbsp;services.
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+an update as soon as we have additional information.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our partner carrier is im=
+plementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd"><span style=3D=
+"color:#333333;">S=C3=A9bastien</span></td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">42</td>
+    <td class=3D"confluenceTd">Smart Connectivity =E2=80=93 ESSENTIALS4</td=
+>
+    <td class=3D"confluenceTd">P2 =E2=80=93 Disruption</td>
+    <td class=3D"confluenceTd">Service Disruption Notification =E2=80=93 ES=
+SENTIALS4 SIM Subscriptions in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected a Disruption for ESSENTIALS4 SIM subscr=
+iptions in [REGION].
+     <br>
+     =E2=80=A2 Most of the Devices currently present in this region may fin=
+d difficulty establishing a new data session; frequent disconnection from t=
+he network may be encountered for existing sessions.
+     <br>
+     =E2=80=A2 Our Engineers are actively working to fix the issue.
+     <br>
+     =E2=80=A2 Impact: Major disruption =E2=80=94 most ESSENTIALS4 SIM devi=
+ces in [REGION] unable to establish new data sessions; existing sessions dr=
+opping frequently.
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+the next update within 2 hours.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our partner carrier is im=
+plementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd"><span style=3D=
+"color:#333333;">S=C3=A9bastien</span></td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">43</td>
+    <td class=3D"confluenceTd">Smart Connectivity =E2=80=93 ESSENTIALS4</td=
+>
+    <td class=3D"confluenceTd">P3 =E2=80=93 Degradation</td>
+    <td class=3D"confluenceTd">Service Degradation Notification =E2=80=93 E=
+SSENTIALS4 SIM Subscriptions in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected a Degradation for ESSENTIALS4 SIM subsc=
+riptions in [REGION].
+     <br>
+     =E2=80=A2 Some of the Devices currently present in this region may fin=
+d difficulty establishing a new data session; frequent disconnection from t=
+he network may be encountered for existing sessions.
+     <br>
+     =E2=80=A2 Our Engineers are actively working to fix the issue.
+     <br>
+     =E2=80=A2 Impact: Reduced performance =E2=80=94 impacted devices may e=
+xperience delays in Data&nbsp;services in [REGION].
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+the next update within 2 hours.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our partner carrier is im=
+plementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd"><span style=3D=
+"color:#333333;">S=C3=A9bastien</span></td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">44</td>
+    <td class=3D"confluenceTd">Smart Connectivity =E2=80=93 ESSENTIALS4</td=
+>
+    <td class=3D"confluenceTd">P4 =E2=80=93 Impairment</td>
+    <td class=3D"confluenceTd">Service Impairment Notification =E2=80=93 ES=
+SENTIALS4 SIM Subscriptions in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected an Impairment for ESSENTIALS4 SIM subsc=
+riptions in [REGION].
+     <br>
+     =E2=80=A2 Devices currently present in this region may find difficulty=
+ establishing a new data session; frequent disconnection from the network m=
+ay be encountered for existing sessions.
+     <br>
+     =E2=80=A2 Our Engineers are actively working to fix the issue.
+     <br>
+     =E2=80=A2 Impact: Notification only =E2=80=94 a specific route or feat=
+ure is affected; overall ESSENTIALS4 SIM service remains available in [REGI=
+ON].
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+additional details as they become available.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our partner carrier is im=
+plementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd"><span style=3D=
+"color:#333333;">S=C3=A9bastien</span></td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">45</td>
+    <td class=3D"confluenceTd">Smart Connectivity =E2=80=93 ESSENTIALS5</td=
+>
+    <td class=3D"confluenceTd">P1 =E2=80=93 Outage</td>
+    <td class=3D"confluenceTd">Service Outage Notification =E2=80=93 ESSENT=
+IALS5 SIM Subscriptions in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected an Outage for ESSENTIALS5 SIM subscript=
+ions in [REGION].
+     <br>
+     =E2=80=A2 Devices currently present in this region are facing difficul=
+ty establishing a new data session; frequent disconnection from the network=
+ may be encountered for existing sessions.
+     <br>
+     =E2=80=A2 We have reported the issue to our partner carrier, and an in=
+vestigation to determine the scope and cause is underway.
+     <br>
+     =E2=80=A2 Impact: Complete outage =E2=80=94 ESSENTIALS5 SIM devices in=
+ [REGION] cannot establish Data, SMS or Voice services.
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+an update as soon as we have additional information.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our partner carrier is im=
+plementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd"><span style=3D=
+"color:#333333;">S=C3=A9bastien</span></td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">46</td>
+    <td class=3D"confluenceTd">Smart Connectivity =E2=80=93 ESSENTIALS5</td=
+>
+    <td class=3D"confluenceTd">P2 =E2=80=93 Disruption</td>
+    <td class=3D"confluenceTd">Service Disruption Notification =E2=80=93 ES=
+SENTIALS5 SIM Subscriptions in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected a Disruption for ESSENTIALS5 SIM subscr=
+iptions in [REGION].
+     <br>
+     =E2=80=A2 Most of the Devices currently present in this region may fin=
+d difficulty establishing a new data session; frequent disconnection from t=
+he network may be encountered for existing sessions.
+     <br>
+     =E2=80=A2 We have reported the issue to our partner carrier, and an in=
+vestigation to determine the scope and cause is underway.
+     <br>
+     =E2=80=A2 Impact: Major disruption =E2=80=94 most ESSENTIALS5 SIM devi=
+ces in [REGION] unable to establish new data sessions; existing sessions dr=
+opping frequently. SMS &amp; Voice services are also impacted.
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+the next update within 2 hours.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our partner carrier is im=
+plementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd"><span style=3D=
+"color:#333333;">S=C3=A9bastien</span></td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">47</td>
+    <td class=3D"confluenceTd">Smart Connectivity =E2=80=93 ESSENTIALS5</td=
+>
+    <td class=3D"confluenceTd">P3 =E2=80=93 Degradation</td>
+    <td class=3D"confluenceTd">Service Degradation Notification =E2=80=93 E=
+SSENTIALS5 SIM Subscriptions in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected a Degradation for ESSENTIALS5 SIM subsc=
+riptions in [REGION].
+     <br>
+     =E2=80=A2Some of the Devices currently present in this region may find=
+ difficulty establishing a new data session; frequent disconnection from th=
+e network may be encountered for existing sessions.
+     <br>
+     =E2=80=A2 We have reported the issue to our partner carrier, and an in=
+vestigation to determine the scope and cause is underway.
+     <br>
+     =E2=80=A2 Impact: Reduced performance =E2=80=94 impacted devices may e=
+xperience delays in establishing Data, SMS&nbsp;or Voice services in [REGIO=
+N].
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+the next update within 2 hours.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our partner carrier is im=
+plementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd"><span style=3D=
+"color:#333333;">S=C3=A9bastien</span></td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">48</td>
+    <td class=3D"confluenceTd">Smart Connectivity =E2=80=93 ESSENTIALS5</td=
+>
+    <td class=3D"confluenceTd">P4 =E2=80=93 Impairment</td>
+    <td class=3D"confluenceTd">Service Impairment Notification =E2=80=93 ES=
+SENTIALS5 SIM Subscriptions in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected an Impairment for ESSENTIALS5 SIM subsc=
+riptions in [REGION].
+     <br>
+     =E2=80=A2 Devices currently present in this region may find difficulty=
+ establishing a new data session; frequent disconnection from the network m=
+ay be encountered for existing sessions.
+     <br>
+     =E2=80=A2 We have reported the issue to our partner carrier, and an in=
+vestigation to determine the scope and cause is underway.
+     <br>
+     =E2=80=A2 Impact: Notification only =E2=80=94 a specific route or feat=
+ure is affected; overall ESSENTIALS3 SIM service remains available in [REGI=
+ON].
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+additional details as they become available.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our partner carrier is im=
+plementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd"><span style=3D=
+"color:#333333;">S=C3=A9bastien</span></td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">49</td>
+    <td class=3D"confluenceTd">Other / Uncategorized (Issues from AWS/Azure=
+/DNS issues from Service Providers)</td>
+    <td class=3D"confluenceTd">P1 =E2=80=93 Outage</td>
+    <td class=3D"confluenceTd">Service Outage Notification =E2=80=93 Semtec=
+h Services in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected an Outage affecting [SPECIFY AFFECTED S=
+ERVICE].
+     <br>
+     =E2=80=A2 Our engineers are actively investigating to determine the ca=
+use and scope of the impact.
+     <br>
+     =E2=80=A2 Impact: Complete outage =E2=80=94 [SPECIFY SERVICES] fully u=
+navailable to customers. Further impact scope will be shared as it becomes =
+known.
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+an update as soon as we have additional information.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our engineering team is i=
+mplementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd">Asim</td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">50</td>
+    <td class=3D"confluenceTd">Other / Uncategorized (Issues from AWS/Azure=
+/DNS issues from Service Providers)</td>
+    <td class=3D"confluenceTd">P2 =E2=80=93 Disruption</td>
+    <td class=3D"confluenceTd">Service Disruption Notification =E2=80=93 Se=
+mtech Services in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected a Disruption affecting [SPECIFY AFFECTE=
+D SERVICE].
+     <br>
+     =E2=80=A2 Our engineers are actively investigating to determine the ca=
+use and scope of the impact.
+     <br>
+     =E2=80=A2 Impact: Major disruption =E2=80=94 most customers experience=
+ failures in [SPECIFY SERVICES]. Further impact scope will be shared as it =
+becomes known.
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+the next update within 2 hours.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our engineering team is i=
+mplementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd">Asim</td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">51</td>
+    <td class=3D"confluenceTd">Other / Uncategorized (Issues from AWS/Azure=
+/DNS issues from Service Providers)</td>
+    <td class=3D"confluenceTd">P3 =E2=80=93 Degradation</td>
+    <td class=3D"confluenceTd">Service Degradation Notification =E2=80=93 S=
+emtech Services in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected a Degradation affecting [SPECIFY AFFECT=
+ED SERVICE].
+     <br>
+     =E2=80=A2 Our engineers are actively investigating to determine the ca=
+use and scope of the impact.
+     <br>
+     =E2=80=A2 Impact: Reduced performance =E2=80=94 customers may experien=
+ce delays, throughput reduction, or intermittent failures in [SPECIFY SERVI=
+CES].
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+the next update within 2 hours.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our engineering team is i=
+mplementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd">Asim</td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">52</td>
+    <td class=3D"confluenceTd">Other / Uncategorized (Issues from AWS/Azure=
+/DNS issues from Service Providers)</td>
+    <td class=3D"confluenceTd">P4 =E2=80=93 Impairment</td>
+    <td class=3D"confluenceTd">Service Impairment Notification =E2=80=93 Se=
+mtech Services in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected an Impairment affecting [SPECIFY AFFECT=
+ED SERVICE].
+     <br>
+     =E2=80=A2 Our engineers are actively investigating to determine the ca=
+use and scope of the impact.
+     <br>
+     =E2=80=A2 Impact: Notification only =E2=80=94 a specific feature is im=
+paired; overall service remains available. No broad customer impact expecte=
+d.
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+additional details as they become available.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our engineering team is i=
+mplementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd">Asim</td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">53</td>
+    <td class=3D"confluenceTd">Premium Services</td>
+    <td class=3D"confluenceTd">P1 =E2=80=93 Outage</td>
+    <td class=3D"confluenceTd">Service Outage Notification =E2=80=93 Premiu=
+m Services Connectivity in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected an Outage affecting connectivity for Pr=
+emium Services.
+     <br>
+     =E2=80=A2 Our engineering team is actively investigating the issue and=
+ working to restore normal service along with our carrier partner.
+     <br>
+     =E2=80=A2 Impact: Complete outage =E2=80=94 all Premium Services in th=
+e (REGION) are impacted.
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+the next update within 15 minutes.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our engineering team is i=
+mplementing a fix. We will provide the next update within 15 minutes.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd">Minh</td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">54</td>
+    <td class=3D"confluenceTd">Premium Services</td>
+    <td class=3D"confluenceTd">P2 =E2=80=93 Disruption</td>
+    <td class=3D"confluenceTd">Service Disruption Notification =E2=80=93 Pr=
+emium Services Connectivity in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected a Disruption affecting connectivity for=
+ Premium Services.
+     <br>
+     =E2=80=A2 Our engineering team is actively investigating the issue and=
+ working to restore normal service along with our carrier partner.
+     <br>
+     =E2=80=A2 Impact: Major disruption =E2=80=94 Most of the Premium Servi=
+ce devices are experiencing delays or failures in data Service.
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+the next update within 15 minutes.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our engineering team is i=
+mplementing a fix. We will provide the next update within 15 minutes.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd">Minh</td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">55</td>
+    <td class=3D"confluenceTd">Premium Services</td>
+    <td class=3D"confluenceTd">P3 =E2=80=93 Degradation</td>
+    <td class=3D"confluenceTd">Service Degradation Notification =E2=80=93 P=
+remium Services Connectivity in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected a Degradation affecting connectivity fo=
+r Premium Services.
+     <br>
+     =E2=80=A2 Our engineering team is actively investigating the issue and=
+ working to restore normal service along with our carrier partner.
+     <br>
+     =E2=80=A2 Impact: Reduced performance =E2=80=94 Some of the Premium Se=
+rvice devices are experiencing delays or failures in data Service.
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+the next update within 15 minutes.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our engineering team is i=
+mplementing a fix. We will provide the next update within 15 minutes.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd">Minh</td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">56</td>
+    <td class=3D"confluenceTd">Premium Services</td>
+    <td class=3D"confluenceTd">P4 =E2=80=93 Impairment</td>
+    <td class=3D"confluenceTd">Service Impairment Notification =E2=80=93 Pr=
+emium Services Connectivity in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected an Impairment affecting connectivity fo=
+r Premium Services.
+     <br>
+     =E2=80=A2 Our engineering team is actively investigating the issue and=
+ working to restore normal service along with our carrier partner.
+     <br>
+     =E2=80=A2 Impact: Notification only =E2=80=94&nbsp; Very few Premium S=
+ervice devices are experiencing very minor delays or failures in data Servi=
+ce.
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+the next update within 15 minutes.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our engineering team is i=
+mplementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd">Minh</td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">57</td>
+    <td class=3D"confluenceTd">MNO / VPLMN Outage</td>
+    <td class=3D"confluenceTd">P1 =E2=80=93 Outage</td>
+    <td class=3D"confluenceTd">Service Outage Notification =E2=80=93 [MNO N=
+ame] Network Unavailable in [COUNTRY] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">
+     <p>[INVESTIGATING]
+      <br>
+      =E2=80=A2 Semtech has detected an Outage on the [MNO Name] network in=
+ [COUNTRY].
+      <br>
+      =E2=80=A2 Our engineering team is actively investigating and has enga=
+ged the roaming partner to determine the scope and cause.
+      <br>
+      =E2=80=A2 Impact: Complete [MNO Name] network outage in [COUNTRY] =E2=
+=80=94 all Semtech / Sierra Wireless subscribers roaming on [MNO Name] have=
+ full loss of Data, SMS, and Voice services.</p>
+     <p>Multi-IMSI (ADVANCED) devices will attempt registration on alternat=
+e networks; single-IMSI (ESSENTIALS) devices may switch to other available =
+MNOs to ensure service stability.
+      <br>
+      =E2=80=A2 We appreciate your patience in this regard. We will provide=
+ an update as soon as we have additional information.
+      <br>
+      <br>
+      [IDENTIFIED]
+      <br>
+      =E2=80=A2 The issue has been identified on the [MNO Name] network, an=
+d corrective action is being coordinated with the roaming partner.
+      <br>
+      <br>
+      [MONITORING]
+      <br>
+      =E2=80=A2 A fix has been implemented, and we are monitoring the resul=
+ts.
+      <br>
+      =E2=80=A2 If no further impact is observed during our monitoring peri=
+od, we will consider this resolved.
+      <br>
+      <br>
+      [RESOLVED]
+      <br>
+      =E2=80=A2 This incident has been resolved.</p>
+    </td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd">
+     <p><span style=3D"color:#333333;">S=C3=A9bastien</span></p>
+    </td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">58</td>
+    <td class=3D"confluenceTd">MNO / VPLMN Outage</td>
+    <td class=3D"confluenceTd">P2 =E2=80=93 Disruption</td>
+    <td class=3D"confluenceTd">Service Disruption Notification =E2=80=93 [M=
+NO Name] Network Unavailable in [COUNTRY] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">
+     <p>[INVESTIGATING]
+      <br>
+      =E2=80=A2 Semtech has detected a Disruption on the [MNO Name] network=
+ in [COUNTRY].
+      <br>
+      =E2=80=A2 Our engineering team is actively investigating and has enga=
+ged the roaming partner to determine the scope and cause.
+      <br>
+      =E2=80=A2 Impact: Major disruption on [MNO Name] in [COUNTRY] =E2=80=
+=94 most Semtech / Sierra Wireless roaming subscribers experience loss of D=
+ata, SMS, and Voice services.</p>
+     <p>Multi-IMSI (ADVANCED) devices attempting network fallback; single-I=
+MSI (ESSENTIALS) devices may switch to other available MNOs to ensure servi=
+ce stability..
+      <br>
+      =E2=80=A2 We appreciate your patience in this regard. We will provide=
+ the next update within 2 hours.
+      <br>
+      <br>
+      [IDENTIFIED]
+      <br>
+      =E2=80=A2 The issue has been identified on the [MNO Name] network, an=
+d corrective action is being coordinated with the roaming partner.
+      <br>
+      <br>
+      [MONITORING]
+      <br>
+      =E2=80=A2 A fix has been implemented, and we are monitoring the resul=
+ts.
+      <br>
+      =E2=80=A2 If no further impact is observed during our monitoring peri=
+od, we will consider this resolved.
+      <br>
+      <br>
+      [RESOLVED]
+      <br>
+      =E2=80=A2 This incident has been resolved.</p>
+    </td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd">
+     <p><span style=3D"color:#333333;">S=C3=A9bastien</span></p>
+    </td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">59</td>
+    <td class=3D"confluenceTd">MNO / VPLMN Outage</td>
+    <td class=3D"confluenceTd">P3 =E2=80=93 Degradation</td>
+    <td class=3D"confluenceTd">Service Degradation Notification =E2=80=93 [=
+MNO Name] Network Unavailable in [COUNTRY] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected a Degradation on the [MNO Name] network=
+ in [COUNTRY].
+     <br>
+     =E2=80=A2 Our engineering team is actively investigating and has engag=
+ed the roaming partner to determine the scope and cause.
+     <br>
+     =E2=80=A2 Impact: Reduced performance on [MNO Name] in [COUNTRY] =E2=
+=80=94 subscribers may experience delays or intermittent failures in Data, =
+SMS, and Voice services while roaming.
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+the next update within 2 hours.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified on the [MNO Name] network, and=
+ corrective action is being coordinated with the roaming partner.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd"><span style=3D=
+"color:#333333;">S=C3=A9bastien</span></td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">60</td>
+    <td class=3D"confluenceTd">MNO / VPLMN Outage</td>
+    <td class=3D"confluenceTd">P4 =E2=80=93 Impairment</td>
+    <td class=3D"confluenceTd">Service Impairment Notification =E2=80=93 [M=
+NO Name] Network Unavailable in [COUNTRY] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected an Impairment on the [MNO Name] network=
+ in [COUNTRY].
+     <br>
+     =E2=80=A2 Our engineering team is actively investigating and has engag=
+ed the roaming partner to determine the scope and cause.
+     <br>
+     =E2=80=A2 Impact: Notification only =E2=80=94 a specific feature or re=
+gion within [MNO Name] is impaired; overall roaming service remains availab=
+le. No broad customer impact expected.
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+additional details as they become available.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified on the [MNO Name] network, and=
+ corrective action is being coordinated with the roaming partner.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd"><span style=3D=
+"color:#333333;">S=C3=A9bastien</span></td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">61</td>
+    <td class=3D"confluenceTd">SGP32 =E2=80=93 eSIM Profile Management</td>
+    <td class=3D"confluenceTd">P1 =E2=80=93 Outage</td>
+    <td class=3D"confluenceTd">Service Outage Notification =E2=80=93 SGP32 =
+eSIM Profile Management in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">
+     <p>[INVESTIGATING]
+      <br>
+      =E2=80=A2 Semtech has detected an Outage affecting SGP32 eSIM Profile=
+ Management operations in the [REGION] region.
+      <br>
+      =E2=80=A2 The issue is impacting [SPECIFY =E2=80=94 Profile State Man=
+agement Operations (PSMO) / eUICC Configuration Operations (ECO) / EIM conn=
+ectivity / SM-DP+ operations].
+      <br>
+      =E2=80=A2 Our engineering team, together with our EIM partner ([SPECI=
+FY =E2=80=94 Kigen / other]), is actively investigating to determine the sc=
+ope and cause.
+      <br>
+      =E2=80=A2 Impact: Complete outage =E2=80=94 all SGP32 eSIM profile op=
+erations (Download, Enable, Disable, Delete) are unavailable. Automatic pro=
+file switching between Semtech and operator profiles (Verizon / ATT / TMO) =
+is not functional.</p>
+     <p>Existing active profiles and ongoing data sessions remain unaffecte=
+d.
+      <br>
+      =E2=80=A2 We appreciate your patience in this regard. We will provide=
+ an update as soon as we have additional information.
+      <br>
+      <br>
+      [IDENTIFIED]
+      <br>
+      =E2=80=A2 The issue has been identified, and our engineering team / E=
+IM partner is implementing a fix.
+      <br>
+      <br>
+      [MONITORING]
+      <br>
+      =E2=80=A2 A fix has been implemented, and we are monitoring the resul=
+ts.
+      <br>
+      =E2=80=A2 If no further impact is observed during our monitoring peri=
+od, we will consider this resolved.
+      <br>
+      <br>
+      [RESOLVED]
+      <br>
+      =E2=80=A2 This incident has been resolved.</p>
+    </td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd">
+     <p>Minh</p>
+    </td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">62</td>
+    <td class=3D"confluenceTd">SGP32 =E2=80=93 eSIM Profile Management</td>
+    <td class=3D"confluenceTd">P2 =E2=80=93 Disruption</td>
+    <td class=3D"confluenceTd">Service Disruption Notification =E2=80=93 SG=
+P32 eSIM Profile Management in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected a Disruption affecting SGP32 eSIM Profi=
+le Management operations in the [REGION] region.
+     <br>
+     =E2=80=A2 The issue is impacting [SPECIFY =E2=80=94 Profile State Mana=
+gement Operations (PSMO) / eUICC Configuration Operations (ECO) / EIM conne=
+ctivity / SM-DP+ operations].
+     <br>
+     =E2=80=A2 Our engineering team, together with our EIM partner ([SPECIF=
+Y =E2=80=94 Kigen / other]), is actively investigating to determine the sco=
+pe and cause.
+     <br>
+     =E2=80=A2 Impact: Major disruption =E2=80=94 most SGP32 eSIM profile o=
+perations are failing. Automatic profile switching and fallback logic are d=
+elayed or unavailable. Existing active profiles and ongoing data sessions r=
+emain unaffected.
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+the next update within 2 hours.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our engineering team / EI=
+M partner is implementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd">Minh</td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">63</td>
+    <td class=3D"confluenceTd">SGP32 =E2=80=93 eSIM Profile Management</td>
+    <td class=3D"confluenceTd">P3 =E2=80=93 Degradation</td>
+    <td class=3D"confluenceTd">Service Degradation Notification =E2=80=93 S=
+GP32 eSIM Profile Management in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected a Degradation affecting SGP32 eSIM Prof=
+ile Management operations in the [REGION] region.
+     <br>
+     =E2=80=A2 The issue is impacting [SPECIFY =E2=80=94 Profile State Mana=
+gement Operations (PSMO) / eUICC Configuration Operations (ECO) / EIM conne=
+ctivity / SM-DP+ operations].
+     <br>
+     =E2=80=A2 Our engineering team, together with our EIM partner ([SPECIF=
+Y =E2=80=94 Kigen / other]), is actively investigating to determine the sco=
+pe and cause.
+     <br>
+     =E2=80=A2 Impact: Reduced performance =E2=80=94 customers may experien=
+ce delays or intermittent failures in SGP32 eSIM profile operations. Existi=
+ng active profiles and ongoing data sessions remain unaffected.
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+the next update within 2 hours.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our engineering team / EI=
+M partner is implementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd">Minh</td>
+   </tr>
+   <tr class=3D"">
+    <td class=3D"confluenceTd">64</td>
+    <td class=3D"confluenceTd">SGP32 =E2=80=93 eSIM Profile Management</td>
+    <td class=3D"confluenceTd">P4 =E2=80=93 Impairment</td>
+    <td class=3D"confluenceTd">Service Impairment Notification =E2=80=93 SG=
+P32 eSIM Profile Management in [REGION] (GNOC-XXXXX)</td>
+    <td class=3D"confluenceTd">[INVESTIGATING]
+     <br>
+     =E2=80=A2 Semtech has detected an Impairment affecting SGP32 eSIM Prof=
+ile Management operations in the [REGION] region.
+     <br>
+     =E2=80=A2 The issue is impacting [SPECIFY =E2=80=94 Profile State Mana=
+gement Operations (PSMO) / eUICC Configuration Operations (ECO) / EIM conne=
+ctivity / SM-DP+ operations].
+     <br>
+     =E2=80=A2 Our engineering team, together with our EIM partner ([SPECIF=
+Y =E2=80=94 Kigen / other]), is actively investigating to determine the sco=
+pe and cause.
+     <br>
+     =E2=80=A2 Impact: Notification only =E2=80=94 a specific SGP32 operati=
+on type is impaired; overall eSIM profile management remains functional. No=
+ broad customer impact expected.
+     <br>
+     =E2=80=A2 We appreciate your patience in this regard. We will provide =
+additional details as they become available.
+     <br>
+     <br>
+     [IDENTIFIED]
+     <br>
+     =E2=80=A2 The issue has been identified, and our engineering team / EI=
+M partner is implementing a fix.
+     <br>
+     <br>
+     [MONITORING]
+     <br>
+     =E2=80=A2 A fix has been implemented, and we are monitoring the result=
+s.
+     <br>
+     =E2=80=A2 If no further impact is observed during our monitoring perio=
+d, we will consider this resolved.
+     <br>
+     <br>
+     [RESOLVED]
+     <br>
+     =E2=80=A2 This incident has been resolved.</td>
+    <td style=3D"text-align: center;" class=3D"confluenceTd">Minh</td>
+   </tr>
+  </tbody>
+ </table>
+</div>
+<p>
+ <br>
+</p>
+    </div>
+</body>
+</html>
+------=_Part_1080_1831952529.1795945721871--
