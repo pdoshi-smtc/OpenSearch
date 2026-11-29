@@ -104,7 +104,7 @@ class ActiveDeviceQuery:
     target_name: str
     result_value: str         # exact doc.result_detail.keyword, e.g. "Lost-Service"
     start: datetime           # naive UTC: alert start - minutes_before_alert
-    end: datetime             # naive UTC: now
+    end: datetime             # naive UTC: alert start + minutes_after_alert
 
 
 def active_result_value(error_type: str) -> str:
@@ -121,19 +121,39 @@ def active_result_value(error_type: str) -> str:
     return error_type
 
 
-def build_active_body(q: ActiveDeviceQuery) -> Dict[str, Any]:
+def _active_filter(q: ActiveDeviceQuery) -> Dict[str, Any]:
     c = load_config()["active_device_count"]
     target_field = c["roaming_partner_field"] if q.target_type == "roaming_partner" else c["vplmn_field"]
+    return {"bool": {"filter": [
+        {"match_phrase": {c["sim_status_field"]: c["sim_status_value"]}},
+        {"match_phrase": {target_field: q.target_name}},
+        {"match_phrase": {c["result_field"]: q.result_value}},
+        {"range": {load_config()["opensearch"]["timestamp_field"]: {"gte": _fmt(q.start), "lte": _fmt(q.end)}}},
+    ]}}
+
+
+def build_active_devices_page(q: ActiveDeviceQuery, after: Optional[dict] = None) -> Dict[str, Any]:
+    """Every (iccid, service type) pair in the window, page by page, so the alert window and the
+    previous-day window can be compared device by device."""
+    c = load_config()["active_device_count"]
+    comp: Dict[str, Any] = {
+        "size": load_config()["opensearch"].get("exact_count_page_size", 10000),
+        "sources": [{"iccid": {"terms": {"field": load_config()["opensearch"]["iccid_field"]}}},
+                    {"service_type": {"terms": {"field": c["service_type_field"], "missing_bucket": True}}}],
+    }
+    if after:
+        comp["after"] = after
+    return {"size": 0, "query": _active_filter(q), "aggs": {"devices": {"composite": comp}}}
+
+
+def build_active_body(q: ActiveDeviceQuery) -> Dict[str, Any]:
+    """The GNOC Dev Tools query (per service type unique devices), shown to the engineer."""
+    c = load_config()["active_device_count"]
     unique = {"cardinality": {"field": load_config()["opensearch"]["iccid_field"], "precision_threshold": 40000}}
     return {
         "size": 0,
         "track_total_hits": False,
-        "query": {"bool": {"filter": [
-            {"match_phrase": {c["sim_status_field"]: c["sim_status_value"]}},
-            {"match_phrase": {target_field: q.target_name}},
-            {"match_phrase": {c["result_field"]: q.result_value}},
-            {"range": {load_config()["opensearch"]["timestamp_field"]: {"gte": _fmt(q.start), "lte": _fmt(q.end)}}},
-        ]}},
+        "query": _active_filter(q),
         "aggs": {
             "by_service_type": {
                 "terms": {"field": c["service_type_field"], "size": 100},
@@ -149,14 +169,43 @@ def active_devtools_text(q: ActiveDeviceQuery) -> str:
     return f"GET {load_config()['active_device_count']['indices']}/_search\n" + json.dumps(build_active_body(q), indent=2)
 
 
-def _active_result(by_type: List[List[Any]], total: int, q: ActiveDeviceQuery) -> Dict[str, Any]:
+DeviceMap = Dict[str, Tuple[str, int]]   # iccid -> (service type, events)
+
+
+def _window_summary(devices: DeviceMap, q: ActiveDeviceQuery) -> Dict[str, Any]:
+    per_type: Dict[str, List[int]] = {}
+    for st, ev in devices.values():
+        row = per_type.setdefault(st, [0, 0])
+        row[0] += 1
+        row[1] += ev
     return {
-        "total_devices": total,
-        "by_service_type": by_type,            # [[service_type, unique_devices, events], ...]
-        "result_value": q.result_value,
+        "total_devices": len(devices),
+        "by_service_type": sorted(([t, n, ev] for t, (n, ev) in per_type.items()), key=lambda x: -x[1]),
         "window_utc": [q.start.strftime("%Y-%m-%d %H:%M"), q.end.strftime("%Y-%m-%d %H:%M")],
         "devtools": active_devtools_text(q),
     }
+
+
+def compare_active(today: DeviceMap, q: ActiveDeviceQuery,
+                   baseline: Optional[DeviceMap], qb: Optional[ActiveDeviceQuery]) -> Dict[str, Any]:
+    """Impacted devices = failing in the alert window and NOT failing in the same window a day earlier."""
+    out: Dict[str, Any] = {"result_value": q.result_value, "alert_window": _window_summary(today, q)}
+    if baseline is None:
+        out["impacted_devices"] = len(today)
+        out["impacted_by_service_type"] = [[t, n] for t, n, _ in out["alert_window"]["by_service_type"]]
+        out["method"] = "alert window only (no previous-day baseline)"
+        return out
+    new = {i: v for i, v in today.items() if i not in baseline}
+    per_type = Counter(st for st, _ in new.values())
+    out.update({
+        "previous_day_window": _window_summary(baseline, qb),
+        "count_difference": len(today) - len(baseline),
+        "also_failing_previous_day": len(today) - len(new),
+        "impacted_devices": len(new),
+        "impacted_by_service_type": [[t, n] for t, n in per_type.most_common()],
+        "method": "devices in the alert window that were not failing in the same window one day earlier",
+    })
+    return out
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -414,14 +463,28 @@ class BrowserBackend:
         with self.session() as send:
             return [self._impact(send, q) for q in qs]
 
-    def active_devices(self, q: ActiveDeviceQuery) -> Dict[str, Any]:
+    def active_devices(self, q: ActiveDeviceQuery, baseline: Optional[ActiveDeviceQuery] = None) -> Dict[str, Any]:
         with self.session() as send:
-            res = send(load_config()["active_device_count"]["indices"], build_active_body(q))
-        aggs = res.get("aggregations", {})
-        by_type = [[b["key"], int(b.get("unique_device_count", {}).get("value", 0)), b.get("doc_count", 0)]
-                   for b in aggs.get("by_service_type", {}).get("buckets", [])]
-        by_type.sort(key=lambda x: -x[1])
-        return _active_result(by_type, int(aggs.get("total_unique_devices", {}).get("value", 0)), q)
+            today = self._device_map(send, q)
+            before = self._device_map(send, baseline) if baseline else None
+        return compare_active(today, q, before, baseline)
+
+    @staticmethod
+    def _device_map(send, q: ActiveDeviceQuery) -> DeviceMap:
+        index = load_config()["active_device_count"]["indices"]
+        max_pages = load_config()["opensearch"].get("exact_count_max_pages", 30)
+        devices: DeviceMap = {}
+        after = None
+        for _ in range(max_pages):
+            comp = send(index, build_active_devices_page(q, after)).get("aggregations", {}).get("devices", {})
+            for b in comp.get("buckets", []):
+                iccid, st = b["key"]["iccid"], b["key"].get("service_type") or "(none)"
+                prev_st, prev_ev = devices.get(iccid, (st, 0))
+                devices[iccid] = (prev_st, prev_ev + b.get("doc_count", 0))
+            after = comp.get("after_key")
+            if not after or not comp.get("buckets"):
+                break
+        return devices
 
     def _impact(self, send, q: ImpactQuery) -> Dict[str, Any]:
         summary = send(q.indices, build_summary_body(q))
@@ -489,12 +552,14 @@ class SnapshotBackend:
     def impact_many(self, qs: List[ImpactQuery]) -> List[Dict[str, Any]]:
         return [self.impact(q) for q in qs]
 
-    def active_devices(self, q: ActiveDeviceQuery) -> Dict[str, Any]:
+    def active_devices(self, q: ActiveDeviceQuery, baseline: Optional[ActiveDeviceQuery] = None) -> Dict[str, Any]:
+        return compare_active(self._device_map(q), q, self._device_map(baseline) if baseline else None, baseline)
+
+    @staticmethod
+    def _device_map(q: ActiveDeviceQuery) -> DeviceMap:
         c = load_config()["active_device_count"]
         key = "roaming_partner" if q.target_type == "roaming_partner" else "vplmn"
-        per_type: Dict[str, set] = {}
-        events: Counter = Counter()
-        everyone = set()
+        devices: DeviceMap = {}
         for d in _snapshot_docs():
             if not _index_match(d.get("_index", ""), c["indices"]):
                 continue
@@ -509,12 +574,9 @@ class SnapshotBackend:
                 continue
             if not (q.start <= ts <= q.end) or not d.get("iccid"):
                 continue
-            st = d.get("service_type") or "(none)"
-            per_type.setdefault(st, set()).add(d["iccid"])
-            events[st] += 1
-            everyone.add(d["iccid"])
-        by_type = sorted(([k, len(v), events[k]] for k, v in per_type.items()), key=lambda x: -x[1])
-        return _active_result(by_type, len(everyone), q)
+            st, ev = devices.get(d["iccid"], (d.get("service_type") or "(none)", 0))
+            devices[d["iccid"]] = (st, ev + 1)
+        return devices
 
     def impact(self, q: ImpactQuery) -> Dict[str, Any]:
         key = "roaming_partner" if q.target_type == "roaming_partner" else "vplmn"

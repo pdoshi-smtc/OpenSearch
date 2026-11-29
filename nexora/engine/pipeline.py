@@ -173,24 +173,34 @@ def run_analysis(
 
 def _active_devices(result, step, backend, facts, start_dt: datetime) -> None:
     """GNOC impacted-device count: ACTIVE SIMs with the alert's error on the VPLMN, from
-    minutes_before_alert before the alert start until now. Failures only add a warning."""
+    minutes_before_alert before to minutes_after_alert after the alert start, compared with the
+    same window one day earlier. Failures only add a warning."""
     cfg = load_config()["active_device_count"]
+    alert = start_dt.replace(tzinfo=None)
+    now = datetime.now(timezone.utc).replace(tzinfo=None, microsecond=0)
     aq = ActiveDeviceQuery(
         target_type=facts.target_type, target_name=facts.vplmn,
         result_value=active_result_value(facts.error_type),
-        start=start_dt.replace(tzinfo=None) - timedelta(minutes=int(cfg.get("minutes_before_alert", 10))),
-        end=datetime.now(timezone.utc).replace(tzinfo=None, microsecond=0),
+        start=alert - timedelta(minutes=int(cfg.get("minutes_before_alert", 10))),
+        end=min(alert + timedelta(minutes=int(cfg.get("minutes_after_alert", 10))), now),
     )
+    baseline = (ActiveDeviceQuery(**{**aq.__dict__, "start": aq.start - timedelta(days=1),
+                                     "end": aq.end - timedelta(days=1)})
+                if cfg.get("compare_previous_day", True) else None)
     try:
-        active = backend.active_devices(aq)
+        active = backend.active_devices(aq, baseline)
     except OpenSearchError as e:
         step("active_devices", "warn", f"Active-device count failed: {str(e)[:200]}")
         return
     result["active_devices"] = active
-    types = ", ".join(f"{t} {n}" for t, n, _ in active["by_service_type"][:6]) or "none"
-    step("active_devices", "ok",
-         f"{active['total_devices']} ACTIVE devices with {aq.result_value} on {facts.vplmn} "
-         f"from {active['window_utc'][0]} to {active['window_utc'][1]} UTC ({types}).")
+    aw = active["alert_window"]
+    msg = (f"{active['impacted_devices']} impacted ACTIVE devices with {aq.result_value} on {facts.vplmn}: "
+           f"{aw['total_devices']} in {aw['window_utc'][0]}–{aw['window_utc'][1][11:]} UTC")
+    if "previous_day_window" in active:
+        pw = active["previous_day_window"]
+        msg += (f", {pw['total_devices']} in the same window a day earlier "
+                f"({active['also_failing_previous_day']} failing both days).")
+    step("active_devices", "ok", msg)
 
 
 def _fmt_duration(minutes: int) -> str:
@@ -224,14 +234,14 @@ def _finish(result, step, facts, impact, jsm_ticket, use_ai, country) -> Dict[st
     result["thresholds"] = severity.thresholds_table()
     step("severity", "ok", f"{sev['display']} ({sev['rule']}).")
 
-    # Cross-check the severity with the active-device count (alert start - 10 min .. now).
+    # Cross-check the severity with the impacted active devices (alert window vs. a day earlier).
     active = result.get("active_devices")
     if active is not None:
-        check = severity.classify(active["total_devices"])
+        check = severity.classify(active["impacted_devices"])
         active["severity"] = check
         same = check["severity"] == sev["severity"]
         step("severity_check", "ok" if same else "warn",
-             f"Active-device count {active['total_devices']} gives {check['display']}: "
+             f"{active['impacted_devices']} impacted active devices give {check['display']}: "
              + ("matches." if same else f"differs from {sev['display']}. Review before publishing."))
 
     # What the knowledge base and ticket search look for: the alert as it reads in JSM.
@@ -343,11 +353,21 @@ def to_markdown(r: Dict[str, Any]) -> str:
                 lines.append(f"- Top {k.replace('_', ' ')}: " + ", ".join(f"{n} ({c})" for n, c in v[:5]))
     ad = r.get("active_devices")
     if ad:
-        lines += ["", f"## Impacted devices for the ticket: **{ad['total_devices']}**",
-                  f"ACTIVE SIMs with {ad['result_value']}, {ad['window_utc'][0]} to {ad['window_utc'][1]} UTC "
-                  "(alert start - 10 min to now).", "",
-                  "| Service type | Unique devices | Events |", "|---|---|---|"]
-        lines += [f"| {t} | {n} | {ev} |" for t, n, ev in ad["by_service_type"]] or ["| (none) | 0 | 0 |"]
+        aw, pw = ad["alert_window"], ad.get("previous_day_window")
+        lines += ["", f"## Impacted devices for the ticket: **{ad['impacted_devices']}**",
+                  f"ACTIVE SIMs with {ad['result_value']}; {ad['method']}.", ""]
+        if ad.get("impacted_by_service_type"):
+            lines.append("Impacted by service type: "
+                         + ", ".join(f"{t} {n}" for t, n in ad["impacted_by_service_type"]))
+            lines.append("")
+        lines += ["| Window (UTC) | Unique devices | Events |", "|---|---|---|",
+                  f"| Alert: {aw['window_utc'][0]} – {aw['window_utc'][1][11:]} | {aw['total_devices']} | "
+                  f"{sum(ev for _, _, ev in aw['by_service_type'])} |"]
+        if pw:
+            lines += [f"| Day before: {pw['window_utc'][0]} – {pw['window_utc'][1][11:]} | {pw['total_devices']} | "
+                      f"{sum(ev for _, _, ev in pw['by_service_type'])} |",
+                      "", f"Count difference {ad['count_difference']:+d}; "
+                          f"{ad['also_failing_previous_day']} devices were failing on both days."]
     if r.get("severity"):
         lines += ["", f"## Severity: **{r['severity']['display']}**"]
         if ad and ad.get("severity"):
