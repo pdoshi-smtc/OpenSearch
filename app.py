@@ -1,6 +1,6 @@
 """
 TINA / Semtech Data Intelligence Platform — Flask application entrypoint.
-
+Disconnect the Global protect
 Run locally: python app.py
 Then open http://127.0.0.1:5000/nexora/ for Nexora (GNOC assistant).
 """
@@ -12,6 +12,7 @@ from flask import Flask, render_template
 from alerts.routes import alerts_bp
 from know_your_customers.routes import kyc_bp
 from nexora.routes import nexora_bp
+import nexora.incident_routes  # noqa: F401  (registers /nexora/incident + /nexora/api/*)
 from pcap_analysis.routes import pcap_analysis_bp
 from similarity_search.routes import similarity_bp
 from status_page.routes import status_bp
