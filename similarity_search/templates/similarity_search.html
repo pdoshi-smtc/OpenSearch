@@ -475,6 +475,7 @@
             <div class="control-group">
                 <label for="searchType">Search Type</label>
                 <select id="searchType" class="form-select">
+                    <option value="fusion" selected>Smart (meaning + keyword)</option>
                     <option value="semantic">Semantic Similarity</option>
                     <option value="keyword">Keyword Matching</option>
                     <option value="hybrid">Hybrid Search</option>
@@ -643,7 +644,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Functions
     function loadAvailableStatuses() {
-        fetch('/similarity-search/statuses')
+        fetch('{{ url_for("similarity.get_available_statuses") }}')
             .then(response => response.json())
             .then(data => {
                 if (data.success) {
@@ -698,7 +699,7 @@ document.addEventListener('DOMContentLoaded', function() {
             max_days_back: 365
         };
 
-        fetch('/similarity-search/search', {
+        fetch('{{ url_for("similarity.search_similar_tickets") }}', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -895,7 +896,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     function showStats() {
-        fetch('/similarity-search/stats')
+        fetch('{{ url_for("similarity.get_stats") }}')
             .then(response => response.json())
             .then(data => {
                 if (data.error) {

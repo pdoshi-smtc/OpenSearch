@@ -1,0 +1,96 @@
+{
+  "_comment": "NEXORA settings. Edit this file to change thresholds, indices or the OpenSearch URL. No code changes needed.",
+
+  "severity_thresholds": {
+    "_comment": "Distinct impacted ICCIDs -> severity. Checked top to bottom; first rule whose min_iccids is met wins. PLACEHOLDER VALUES until GNOC confirms.",
+    "rules": [
+      {"severity": "P1", "label": "Outage",      "min_iccids": 1000},
+      {"severity": "P2", "label": "Disruption",  "min_iccids": 200},
+      {"severity": "P3", "label": "Degradation", "min_iccids": 50},
+      {"severity": "P4", "label": "Impairment",  "min_iccids": 1}
+    ],
+    "no_impact_label": "No customer impact found"
+  },
+
+  "time_window": {
+    "_comment": "Window around the alert start time used for the impact query (minutes).",
+    "minutes_before": 60,
+    "minutes_after": 60,
+    "compare_previous_day": true
+  },
+
+  "opensearch": {
+    "dashboards_url": "https://vpc-data-insight-prod-wtemkihi3ui26j5arf32ylsinq.eu-central-1.es.amazonaws.com/_dashboards",
+    "timestamp_field": "doc.Event-Timestamp",
+    "iccid_field": "doc.iccid.keyword",
+    "vplmn_field": "doc.vplmn",
+    "roaming_partner_field": "doc.roaming_partner",
+    "result_field": "doc.result_detail",
+    "breakdown_fields": {
+      "customers": "doc.customer_name.keyword",
+      "roaming_partners": "doc.roaming_partner.keyword",
+      "countries": "doc.country_name.keyword",
+      "service_types": "doc.service_type.keyword",
+      "mccs": "doc.mcc.keyword"
+    },
+    "exact_count_page_size": 10000,
+    "exact_count_max_pages": 30
+  },
+
+  "active_device_count": {
+    "_comment": "Second query: unique ACTIVE devices with the alert's error on the alert's VPLMN, from minutes_before_alert before to minutes_after_alert after the alert start, split by service type; the same window one day earlier is the baseline. Impacted devices = devices in the alert window that were not failing in the baseline window. Used to check the severity and as the impacted device count for the JSM ticket. result_values maps the alert's error type to the exact doc.result_detail.keyword value.",
+    "indices": "radius-mvno-eu-*,hlr-hpe-notif-diameter-*,hlr-hpe-notif-sigtran-*,ussd-mvno-eu-*,vssf-edr-mvno-eu-*,sms-mvno-eu-cdrs-*,mss-mvno-eu-cdrs-*,radius-mvno-us-event-*,vssf-edr-mvno-us-*",
+    "minutes_before_alert": 10,
+    "minutes_after_alert": 10,
+    "compare_previous_day": true,
+    "sim_status_field": "doc.sim_status",
+    "sim_status_value": "ACTIVE",
+    "vplmn_field": "doc.vplmn.keyword",
+    "roaming_partner_field": "doc.roaming_partner.keyword",
+    "result_field": "doc.result_detail.keyword",
+    "service_type_field": "doc.service_type.keyword",
+    "result_values": {
+      "lost-service": "Lost-Service",
+      "system failure / unable to comply": "System failure / Unable to comply"
+    }
+  },
+
+  "chrome": {
+    "_comment": "NEXORA uses its own Chrome profile so your normal Chrome is untouched. Log in to OpenSearch once in the window it opens; the login is kept.",
+    "executable": "C:/Program Files/Google/Chrome/Application/chrome.exe",
+    "cdp_port": 9222,
+    "login_delay_seconds": 10,
+    "profile_dir": ".nexora_chrome_profile",
+    "query_timeout_seconds": 90
+  },
+
+  "alert_profiles": {
+    "_comment": "How an alert's [scope - error] maps to OpenSearch indices and result_detail values. Keys are matched case-insensitively against the alert scope.",
+    "MVNO-EU": {
+      "indices": "radius-mvno-eu-*",
+      "error_values": {"lost-service": ["Lost-Service"]}
+    },
+    "MVNO-US": {
+      "indices": "radius-mvno-us-event-*",
+      "error_values": {"lost-service": ["Lost-Service"]}
+    },
+    "Diameter/Sigtran": {
+      "indices": "hlr-hpe-notif-diameter-*,hlr-hpe-notif-sigtran-*",
+      "error_values": {
+        "system failure / unable to comply": ["System failure", "Unable to comply", "System failure / Unable to comply", "DIAMETER_UNABLE_TO_COMPLY"]
+      }
+    }
+  },
+
+  "templates": {
+    "_comment": "Status page template source. An .xlsx is used if present, otherwise the Confluence .doc export.",
+    "search_paths": ["data/status_templates.xlsx", "Sub-Category+Templates.doc"]
+  },
+
+  "ai": {
+    "_comment": "Template pick via OpenRouter (uses OPENROUTER_API_KEY from .env). Models are tried in order. OpenRouter currently has no free Gemini model, so Google's free Gemma models are tried first, then another free model; swap in any OpenRouter model id.",
+    "base_url": "https://openrouter.ai/api/v1",
+    "models": ["nvidia/nemotron-3.5-super-vl:free"],
+    "timeout_seconds": 60
+  }
+}

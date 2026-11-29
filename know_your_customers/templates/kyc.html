@@ -589,7 +589,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         try {
-            const response = await fetch(`/know-your-customers/api/suggest?q=${encodeURIComponent(query)}`);
+            const response = await fetch(`{{ url_for('kyc.suggest') }}?q=${encodeURIComponent(query)}`);
             suggestions = await response.json();
             
             suggestionsBox.innerHTML = "";
@@ -600,19 +600,21 @@ document.addEventListener('DOMContentLoaded', function() {
                 return;
             }
             
+            const escHtml = (s) => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+            const escRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            const regex = new RegExp(`(${escRegex(escHtml(query))})`, 'gi');
+
             suggestions.forEach((name, index) => {
                 const div = document.createElement("div");
                 div.className = "suggestion-item";
-                
-                // Highlight matching part
-                const regex = new RegExp(`(${query})`, 'gi');
-                const highlighted = name.replace(regex, '<span class="suggestion-highlight">$1</span>');
-                div.innerHTML = highlighted;
-                
+
+                // Highlight the matching part (name escaped first, so customer data cannot inject HTML)
+                div.innerHTML = escHtml(name).replace(regex, '<span class="suggestion-highlight">$1</span>');
+
                 div.addEventListener("click", () => {
                     input.value = name;
                     suggestionsBox.style.display = "none";
-                    document.querySelector("form").submit();
+                    input.form.submit();
                 });
                 
                 suggestionsBox.appendChild(div);
@@ -640,7 +642,7 @@ document.addEventListener('DOMContentLoaded', function() {
             e.preventDefault();
             input.value = suggestions[selectedIndex];
             suggestionsBox.style.display = "none";
-            document.querySelector("form").submit();
+            input.form.submit();
         } else if (e.key === "Escape") {
             suggestionsBox.style.display = "none";
             selectedIndex = -1;
@@ -687,7 +689,7 @@ async function browseAllCustomers() {
     modal.show();
     
     try {
-        const response = await fetch('/know-your-customers/api/customers?per_page=100');
+        const response = await fetch('{{ url_for("kyc.list_customers") }}?per_page=100');
         const data = await response.json();
         
         let html = `
@@ -761,7 +763,7 @@ function exportCustomer(customerName) {
 // Refresh data
 async function refreshData() {
     try {
-        const response = await fetch('/know-your-customers/api/refresh');
+        const response = await fetch('{{ url_for("kyc.refresh_data") }}');
         const data = await response.json();
         
         if (data.success) {

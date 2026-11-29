@@ -13,39 +13,46 @@ from requests.auth import HTTPBasicAuth
 from dotenv import load_dotenv
 import logging
 
-# Add parent directory to path
-sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# Repo root, so paths work from any working directory (and when imported by the Flask app)
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.append(ROOT)
 
 # Load environment variables
-load_dotenv()
+load_dotenv(os.path.join(ROOT, '.env'))
 
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
-    handlers=[
-        logging.FileHandler('logs/alerts_extraction.log'),
-        logging.StreamHandler()
-    ]
-)
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("alerts_extraction")
+
+
+def _setup_logging():
+    """Log to logs/alerts_extraction.log and the console (only when run as a script)."""
+    os.makedirs(os.path.join(ROOT, 'logs'), exist_ok=True)
+    logging.basicConfig(
+        level=logging.INFO,
+        format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+        handlers=[
+            logging.FileHandler(os.path.join(ROOT, 'logs', 'alerts_extraction.log'), encoding='utf-8'),
+            logging.StreamHandler()
+        ]
+    )
 
 class AlertsDataExtractor:
     def __init__(self):
         # Configuration from environment
         self.email = os.getenv('JIRA_USER_EMAIL')
         self.api_token = os.getenv('JIRA_API_TOKEN')
-        self.jira_domain = os.getenv('JIRA_BASE_URL', 'https://sierrawireless.atlassian.net')
+        self.jira_domain = (os.getenv('JIRA_BASE_URL') or 'https://sierrawireless.atlassian.net').rstrip('/')
         self.alerts_endpoint = '/gateway/api/jsm/ops/web/3a7467b6-6c2f-4bfc-a2d9-21020a74bee4/v1/alerts'
-        
-        # Query parameters
+
+        # Query parameters (the API returns the newest alerts first)
         self.limit = 50
         self.sort = 'insertedAt'
         self.apply_visibility_filter = 'false'
-        self.max_alerts = int(os.getenv('MAX_ALERTS_TO_FETCH', 1000))
-        
+        # Keep alerts from the last ALERTS_DAYS_BACK days, at most MAX_ALERTS_TO_FETCH of them
+        self.days_back = int(os.getenv('ALERTS_DAYS_BACK', 30))
+        self.max_alerts = int(os.getenv('MAX_ALERTS_TO_FETCH', 20000))
+
         # Output file
-        self.output_file = os.path.join('data', 'alerts.json')
+        self.output_file = os.path.join(ROOT, 'data', 'alerts.json')
         
         # Validate credentials
         if not self.email or not self.api_token:
@@ -72,8 +79,9 @@ class AlertsDataExtractor:
             response = requests.get(
                 url, 
                 headers=headers, 
-                params=params, 
-                auth=HTTPBasicAuth(self.email, self.api_token)
+                params=params,
+                auth=HTTPBasicAuth(self.email, self.api_token),
+                timeout=60
             )
             
             if response.status_code == 200:
@@ -87,13 +95,15 @@ class AlertsDataExtractor:
             logger.error(f"Request failed: {e}")
             return None
     
-    def fetch_all_alerts(self):
-        """Fetch all alerts with pagination support"""
+    def fetch_all_alerts(self, since_ms=None):
+        """Fetch alerts newest first, stopping at since_ms (epoch ms) or max_alerts."""
         all_alerts = []
         offset = 0
-        
-        logger.info(f"Starting to fetch alerts (maximum: {self.max_alerts})")
-        
+        self.fetch_failed = False
+
+        logger.info(f"Starting to fetch alerts (maximum: {self.max_alerts}, since: "
+                    f"{self.convert_timestamp(since_ms) if since_ms else 'any time'})")
+
         while len(all_alerts) < self.max_alerts:
             # Adjust limit for last request if needed
             remaining = self.max_alerts - len(all_alerts)
@@ -105,6 +115,7 @@ class AlertsDataExtractor:
             
             if not data:
                 logger.error("Failed to fetch alerts")
+                self.fetch_failed = True
                 break
                 
             alerts = data.get('values', [])
@@ -113,12 +124,19 @@ class AlertsDataExtractor:
                 logger.info("No more alerts available")
                 break
                 
-            # Add alerts up to max_alerts
+            # Add alerts up to max_alerts, and only those created after since_ms
             alerts_to_add = alerts[:remaining]
+            if since_ms:
+                alerts_to_add = [a for a in alerts_to_add if a.get('createdAt', 0) >= since_ms]
             all_alerts.extend(alerts_to_add)
-            
+
             logger.info(f"Added {len(alerts_to_add)} alerts. Total: {len(all_alerts)}")
-            
+
+            # Newest first, so once a batch reaches past since_ms there is nothing newer left
+            if since_ms and min(a.get('createdAt', 0) for a in alerts) < since_ms:
+                logger.info("Reached alerts older than the requested window")
+                break
+
             # Check if we've reached the maximum
             if len(all_alerts) >= self.max_alerts:
                 logger.info(f"Reached maximum limit of {self.max_alerts} alerts")
@@ -213,9 +231,12 @@ class AlertsDataExtractor:
             
             # Ensure data directory exists
             os.makedirs(os.path.dirname(self.output_file), exist_ok=True)
-            
-            with open(self.output_file, 'w', encoding='utf-8') as f:
+
+            # Write a temp file and swap it in, so readers never see a half-written file
+            tmp_file = self.output_file + '.tmp'
+            with open(tmp_file, 'w', encoding='utf-8') as f:
                 json.dump(output_data, f, indent=2, ensure_ascii=False)
+            os.replace(tmp_file, self.output_file)
             
             logger.info(f"Successfully saved {len(alerts)} alerts to {self.output_file}")
             return True
@@ -224,19 +245,51 @@ class AlertsDataExtractor:
             logger.error(f"Error saving alerts to file: {e}")
             return False
     
+    def load_existing(self):
+        try:
+            with open(self.output_file, encoding='utf-8') as f:
+                return (json.load(f) or {}).get('alerts', []) or []
+        except (OSError, ValueError):
+            return []
+
+    def refresh(self):
+        """Fetch alerts newer than the ones already saved (or the full ALERTS_DAYS_BACK window),
+        merge them with the saved ones by alert id, drop anything older than the window, save.
+        Returns {"fetched": n, "total": n, "window_days": n}. Raises RuntimeError on API failure."""
+        cutoff_ms = int((datetime.now(timezone.utc) - timedelta(days=self.days_back)).timestamp() * 1000)
+        existing = [a for a in self.load_existing() if a.get('createdAt', 0) >= cutoff_ms]
+        # Re-fetch the last hour too, so status changes of recent alerts (open -> closed) are picked up
+        newest = max((a.get('createdAt', 0) for a in existing), default=0)
+        since_ms = max(cutoff_ms, newest - 3600 * 1000) if newest else cutoff_ms
+
+        fresh = self.fetch_all_alerts(since_ms=since_ms)
+        if self.fetch_failed and not fresh:
+            raise RuntimeError("JSM alerts API request failed (see logs/alerts_extraction.log)")
+
+        merged = {a.get('id') or a.get('tinyId'): a for a in existing}
+        merged.update({a.get('id') or a.get('tinyId'): a for a in fresh})
+        alerts = sorted(merged.values(), key=lambda a: a.get('createdAt', 0), reverse=True)
+
+        processed_alerts, statistics = self.process_alerts(alerts)
+        if not self.save_alerts_to_json(processed_alerts, statistics):
+            raise RuntimeError("Could not save data/alerts.json")
+        logger.info(f"Refresh: {len(fresh)} fetched, {len(processed_alerts)} alerts in the last {self.days_back} days")
+        return {'fetched': len(fresh), 'total': len(processed_alerts), 'window_days': self.days_back}
+
     def extract_and_save(self):
         """Main extraction process"""
         logger.info("Starting alerts data extraction...")
-        
-        # Fetch all alerts
-        alerts = self.fetch_all_alerts()
-        
+
+        # Fetch the last ALERTS_DAYS_BACK days of alerts
+        cutoff_ms = int((datetime.now(timezone.utc) - timedelta(days=self.days_back)).timestamp() * 1000)
+        alerts = self.fetch_all_alerts(since_ms=cutoff_ms)
+
         if not alerts:
             logger.warning("No alerts were retrieved")
             return False
-        
+
         logger.info(f"Successfully retrieved {len(alerts)} alerts")
-        
+
         # Process alerts
         processed_alerts, statistics = self.process_alerts(alerts)
         
@@ -271,11 +324,8 @@ class AlertsDataExtractor:
 
 def main():
     """Main function"""
+    _setup_logging()
     try:
-        # Create necessary directories
-        os.makedirs('data', exist_ok=True)
-        os.makedirs('logs', exist_ok=True)
-        
         # Run extraction
         extractor = AlertsDataExtractor()
         success = extractor.extract_and_save()

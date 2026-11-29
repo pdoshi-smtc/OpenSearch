@@ -1,0 +1,299 @@
+{% extends "base.html" %}
+
+{% block title %}NEXORA — Incident Analysis | TINA{% endblock %}
+
+{% block custom_css %}
+<style>
+  .nxi { max-width: 1180px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+  .nxi h1 { font-size: 1.6rem; font-weight: 700; margin-bottom: .25rem; }
+  .nxi .sub { color: #64748b; margin-bottom: 1.25rem; }
+  .nxi .card { border-radius: 12px; border: 1px solid #e2e8f0; box-shadow: none; margin-bottom: 1rem; }
+  .nxi .card-header { background: #f8fafc; font-weight: 600; }
+  .nxi table td, .nxi table th { font-size: .85rem; vertical-align: middle; }
+  .nxi .alert-row { cursor: pointer; }
+  .nxi .alert-row:hover { background: #f1f5f9; }
+  .nxi .step { display: flex; gap: .6rem; padding: .35rem 0; border-bottom: 1px dashed #e2e8f0; font-size: .9rem; }
+  .nxi .step:last-child { border-bottom: 0; }
+  .nxi .badge-ok { background: #16a34a; } .nxi .badge-warn { background: #d97706; }
+  .nxi .badge-fail { background: #dc2626; } .nxi .badge-pending { background: #64748b; }
+  .nxi .sev { font-size: 2rem; font-weight: 800; }
+  .nxi .sev-P1 { color: #b91c1c; } .nxi .sev-P2 { color: #c2410c; }
+  .nxi .sev-P3 { color: #a16207; } .nxi .sev-P4 { color: #15803d; } .nxi .sev-none { color: #475569; }
+  .nxi .big { font-size: 2rem; font-weight: 800; }
+  .nxi textarea { font-family: inherit; font-size: .9rem; }
+  .nxi pre { background: #0f172a; color: #e2e8f0; padding: .75rem; border-radius: 8px; font-size: .75rem; max-height: 320px; overflow: auto; }
+  .nxi .muted { color: #64748b; font-size: .85rem; }
+  .nxi .ns-block { margin-bottom: .6rem; }
+  .nxi .ns-block h6 { font-size: .8rem; text-transform: uppercase; letter-spacing: .03em; color: #475569; margin: 0 0 .15rem; }
+  .nxi .ns-text { white-space: pre-line; font-size: .88rem; }
+  .nxi .sim-row { padding: .45rem 0; border-bottom: 1px dashed #e2e8f0; font-size: .88rem; }
+  .nxi .sim-row:last-child { border-bottom: 0; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="nxi">
+  <h1>NEXORA incident analysis</h1>
+  <div class="sub">JSM alert → OpenSearch impacted ICCIDs → severity → status page draft. Nothing is published automatically.</div>
+
+  <div class="row">
+    <div class="col-lg-5">
+      <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <span>1. Pick an alert</span>
+          <button class="btn btn-sm btn-outline-primary" id="btnReload">Refresh from JSM</button>
+        </div>
+        <div class="card-body">
+          <div class="input-group mb-2">
+            <input class="form-control" id="tinyId" placeholder="tinyId, e.g. 65928">
+            <button class="btn btn-primary" id="btnAnalyze">Analyse</button>
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label class="muted">Impact data</label>
+              <select class="form-select form-select-sm" id="mode">
+                <option value="browser" selected>Live OpenSearch (Chrome)</option>
+                <option value="manual">Manual entry</option>
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="muted">Alert source</label>
+              <select class="form-select form-select-sm" id="alertSource">
+                <option value="jsm">JSM API</option>
+                <option value="cache">Local cache (alerts.json)</option>
+                <option value="manual">Type alert details</option>
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="muted">JSM ticket (optional)</label>
+              <input class="form-control form-control-sm" id="ticket" placeholder="GNOC-12345">
+            </div>
+            <div class="col-6 d-flex align-items-end">
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="useAi" checked>
+                <label class="form-check-label muted" for="useAi">AI picks template</label>
+              </div>
+            </div>
+          </div>
+          <div class="row g-2 mb-2 p-2 rounded" id="manualImpact" style="background:#f8fafc">
+            <div class="col-4"><label class="muted">Impacted devices</label><input class="form-control form-control-sm" id="mIccids" type="number" min="0" placeholder="e.g. 340"></div>
+            <div class="col-4"><label class="muted">Duration (min)</label><input class="form-control form-control-sm" id="mDuration" type="number" min="0" placeholder="e.g. 45"></div>
+            <div class="col-4"><label class="muted">Country</label><input class="form-control form-control-sm" id="mCountry" placeholder="e.g. Sweden"></div>
+          </div>
+          <div class="row g-2 mb-2 p-2 rounded d-none" id="manualAlert" style="background:#f8fafc">
+            <div class="col-12"><label class="muted">VPLMN</label><input class="form-control form-control-sm" id="mVplmn" placeholder="e.g. Tele2 Sverige AB"></div>
+            <div class="col-6"><label class="muted">Error type</label>
+              <select class="form-select form-select-sm" id="mError">
+                <option value="Lost-Service|MVNO-EU">Lost-Service (MVNO-EU)</option>
+                <option value="Lost-Service|MVNO-US">Lost-Service (MVNO-US)</option>
+                <option value="System failure / Unable to comply|Diameter/Sigtran">System failure / Unable to comply</option>
+              </select></div>
+            <div class="col-6"><label class="muted">Start (UTC)</label><input class="form-control form-control-sm" id="mStart" placeholder="YYYY-MM-DD HH:MM"></div>
+          </div>
+          <div class="muted mb-1" id="alertsNote"></div>
+          <div style="max-height: 360px; overflow:auto">
+            <table class="table table-sm mb-0">
+              <thead><tr><th>tinyId</th><th>Start (UTC)</th><th>VPLMN</th><th>Error</th></tr></thead>
+              <tbody id="alertsBody"><tr><td colspan="4" class="muted">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">Severity thresholds</div>
+        <div class="card-body">
+          <table class="table table-sm mb-1"><tbody id="thrBody"></tbody></table>
+          <div class="muted" id="cfgNote"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-7">
+      <div class="card">
+        <div class="card-header">2. Analysis</div>
+        <div class="card-body" id="analysis"><div class="muted">Pick an alert to start.</div></div>
+      </div>
+      <div class="card d-none" id="kbCard">
+        <div class="card-header">Next steps &amp; similar tickets</div>
+        <div class="card-body" id="kbBody"></div>
+      </div>
+      <div class="card d-none" id="draftCard">
+        <div class="card-header d-flex justify-content-between">
+          <span>3. Status page draft (review before publishing)</span>
+          <span class="muted" id="draftMeta"></span>
+        </div>
+        <div class="card-body">
+          <div class="muted mb-2" id="draftReason"></div>
+          <label class="muted">Title</label>
+          <input class="form-control mb-2" id="draftTitle">
+          <label class="muted">Body</label>
+          <textarea class="form-control mb-2" id="draftBody" rows="10"></textarea>
+          <div class="text-danger small mb-2" id="draftUnfilled"></div>
+          <div class="d-flex gap-2 align-items-center">
+            <input class="form-control form-control-sm" style="max-width:220px" id="engineer" placeholder="Your name">
+            <button class="btn btn-success btn-sm" id="btnApprove">Approve draft</button>
+            <button class="btn btn-outline-danger btn-sm" id="btnReject">Reject</button>
+            <button class="btn btn-outline-secondary btn-sm" id="btnCopy">Copy</button>
+          </div>
+          <div class="muted mt-2" id="approveNote">Approving records the decision; you still publish on Statuspage yourself.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block custom_js %}
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+  let last = null;
+
+  async function loadConfig() {
+    const r = await fetch("/nexora/api/config"); const c = await r.json();
+    $("thrBody").innerHTML = c.thresholds.map(t =>
+      `<tr><td><b class="sev-${t.severity}">${esc(t.severity)}</b> ${esc(t.label)}</td><td>${esc(t.range)} ICCIDs</td></tr>`).join("");
+    $("cfgNote").innerHTML = `Edit in <code>nexora/nexora_config.json</code>. Templates: ${c.template_count} from <code>${esc((c.template_source||"none").split(/[\\/]/).pop())}</code>. AI: ${c.ai_enabled ? "on (OpenRouter)" : "off (no OPENROUTER_API_KEY)"}.`;
+  }
+
+  async function loadAlerts() {
+    $("alertsBody").innerHTML = `<tr><td colspan="4" class="muted">Loading…</td></tr>`;
+    const src = $("alertSource").value;
+    const r = await fetch(`/nexora/api/alerts?source=${src}`); const d = await r.json();
+    $("alertsNote").textContent = (d.note || "") + ` Showing ${d.alerts.length} VPLMN/partner-down alerts from ${d.source === "jsm" ? "JSM" : "local cache"}.`;
+    $("alertsBody").innerHTML = d.alerts.length ? d.alerts.map(a =>
+      `<tr class="alert-row" data-id="${esc(a.tiny_id)}"><td>${esc(a.tiny_id)}</td><td>${esc((a.created_readable||"").replace(" UTC",""))}</td><td>${esc(a.vplmn)}</td><td>${esc(a.error_type)}</td></tr>`).join("")
+      : `<tr><td colspan="4" class="muted">No VPLMN / roaming-partner-down alerts found.</td></tr>`;
+    document.querySelectorAll(".alert-row").forEach(tr => tr.onclick = () => { $("tinyId").value = tr.dataset.id; analyze(); });
+  }
+
+  function render(r) {
+    const steps = r.steps.map(s => `<div class="step"><span class="badge badge-${s.status}">${esc(s.status)}</span><div><b>${esc(s.step)}</b> — ${esc(s.detail)}</div></div>`).join("");
+    let head = "";
+    if (r.alert) head = `<div class="mb-2"><b>${esc(r.alert.vplmn || "—")}</b> · ${esc(r.alert.error_type || "—")} · start ${esc(r.alert.created_readable || "—")}<div class="muted">${esc(r.alert.message)}</div></div>`;
+    let impact = "";
+    if (r.impact) {
+      const sev = r.severity || {};
+      const bd = Object.entries(r.impact.breakdown || {}).filter(([k, v]) => v && v.length && k !== "mccs")
+        .map(([k, v]) => `<div class="muted"><b>${esc(k.replace("_"," "))}:</b> ${v.slice(0,6).map(x => esc(x[0]) + " (" + x[1] + ")").join(", ")}</div>`).join("");
+      impact = `<div class="row text-center my-3">
+          <div class="col"><div class="big">${r.impact.impacted_iccids}</div><div class="muted">impacted ICCIDs</div></div>
+          <div class="col"><div class="sev sev-${sev.severity || "none"}">${esc(sev.severity || "—")}</div><div class="muted">${esc(sev.label || "")}</div></div>
+          ${r.impact.duration_minutes != null
+            ? `<div class="col"><div class="big">${r.impact.duration_minutes}</div><div class="muted">minutes duration</div></div>`
+            : `<div class="col"><div class="big">${r.impact.previous_day_iccids ?? "—"}</div><div class="muted">same window yesterday</div></div>`}
+        </div>
+        <div class="muted mb-2">${r.query ? "Window " + esc(r.query.window_utc[0]) + " → " + esc(r.query.window_utc[1]) + " UTC · " : ""}${esc(r.impact.count_method)}${r.impact.matching_events != null ? " · " + r.impact.matching_events + " events" : ""}</div>${bd}`;
+    }
+    const q = r.query ? `<details class="mt-2"><summary class="muted">Dev Tools query</summary><pre>${esc(r.query.devtools)}</pre></details>` : "";
+    const err = r.error ? `<div class="alert alert-${r.needs_login ? "warning" : "danger"} mt-2 mb-0">${esc(r.error)}</div>` : "";
+    const ad = r.active_devices;
+    const evSum = (w) => w.by_service_type.reduce((s, x) => s + x[2], 0);
+    const winRow = (label, w) => `<tr><td>${label}</td><td>${esc(w.window_utc[0])} – ${esc(w.window_utc[1].slice(11))}</td><td>${esc(w.total_devices)}</td><td>${esc(evSum(w))}</td>
+        <td class="muted">${w.by_service_type.map(([t, n]) => esc(t) + " " + esc(n)).join(", ") || "—"}</td></tr>`;
+    const adHtml = ad ? `<div class="mt-3 p-2 rounded" style="background:#f8fafc">
+        <div><b>Impacted devices for the ticket: <span class="big" style="font-size:1.4rem">${esc(ad.impacted_devices)}</span></b>
+          ${ad.severity ? ` · check: <b class="sev-${esc(ad.severity.severity || "none")}">${esc(ad.severity.display)}</b>` : ""}</div>
+        <div class="muted">ACTIVE SIMs with ${esc(ad.result_value)}; ${esc(ad.method)}.
+          ${ad.impacted_by_service_type && ad.impacted_by_service_type.length ? "By service type: " + ad.impacted_by_service_type.map(([t, n]) => esc(t) + " " + esc(n)).join(", ") : ""}</div>
+        <table class="table table-sm mb-1 mt-1"><thead><tr><th></th><th>Window (UTC)</th><th>Devices</th><th>Events</th><th>Service types</th></tr></thead><tbody>
+          ${winRow("Alert", ad.alert_window)}
+          ${ad.previous_day_window ? winRow("Day before", ad.previous_day_window) : ""}
+        </tbody></table>
+        ${ad.previous_day_window ? `<div class="muted">Impacted = |${esc(ad.alert_window.total_devices)} − ${esc(ad.previous_day_window.total_devices)}| = ${esc(ad.impacted_devices)}${ad.count_difference < 0 ? " (fewer failing than the day before)" : ""}</div>` : ""}
+        <details><summary class="muted">Dev Tools queries</summary><pre>${esc(ad.alert_window.devtools)}</pre>
+          ${ad.previous_day_window ? `<pre>${esc(ad.previous_day_window.devtools)}</pre>` : ""}</details>
+      </div>` : "";
+    $("analysis").innerHTML = head + steps + impact + adHtml + q + err;
+    renderKb(r);
+
+    const rec = r.recommendation;
+    $("draftCard").classList.toggle("d-none", !rec);
+    if (rec) {
+      $("draftMeta").textContent = `${rec.template_id} · ${rec.family} · ${rec.picked_by}`;
+      $("draftReason").textContent = rec.reason + (rec.note ? " " + rec.note : "");
+      $("draftTitle").value = rec.title; $("draftBody").value = rec.body;
+      $("draftUnfilled").textContent = rec.unfilled_placeholders && rec.unfilled_placeholders.length ? "Fill before publishing: " + rec.unfilled_placeholders.join(", ") : "";
+      $("approveNote").textContent = "Approving records the decision; you still publish on Statuspage yourself.";
+    }
+  }
+
+  const NEXT_STEP_FIELDS = [["Verify & diagnose", "verify_diagnose"], ["Assess impact", "assess_impact"],
+    ["Internal escalation", "internal_escalation"], ["External escalation", "external_escalation"],
+    ["Closure", "closure_criteria"]];
+  const safeUrl = (u) => /^https?:\/\//i.test(u || "") ? u : "";
+
+  function renderKb(r) {
+    const ns = r.next_steps || [], sim = r.similar_tickets || [];
+    $("kbCard").classList.toggle("d-none", !ns.length && !sim.length);
+    let html = "";
+    if (ns.length) {
+      const top = ns[0];
+      html += `<div class="mb-2"><b>${esc(top.pattern_id)}</b> · ${esc(top.category)}
+        <div class="muted">Matched pattern: ${esc((top.pattern || "").slice(0, 200))}</div></div>`;
+      html += NEXT_STEP_FIELDS.filter(([, k]) => top[k]).map(([label, k]) =>
+        `<div class="ns-block"><h6>${esc(label)}</h6><div class="ns-text">${esc(top[k])}</div></div>`).join("");
+      if (ns.length > 1) html += `<div class="muted mb-3">Other close patterns: ${ns.slice(1).map(h =>
+        `${esc(h.pattern_id)} (${esc(h.category)})`).join(", ")}</div>`;
+    }
+    if (sim.length) {
+      html += `<h6 class="mt-2">Similar past GNOC tickets</h6>` + sim.map(t => {
+        const url = safeUrl(t.url);
+        const key = url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(t.issue_key)}</a>` : esc(t.issue_key);
+        const last = (t.last_comment || "").slice(0, 300);
+        return `<div class="sim-row"><b>${key}</b> · ${esc(t.status)} · ${t.days_ago != null ? esc(t.days_ago) + " days ago" : ""}
+          <div>${esc((t.summary || "").slice(0, 200))}</div>
+          ${last ? `<div class="muted">Last comment: ${esc(last)}${t.last_comment.length > 300 ? "…" : ""}</div>` : ""}</div>`;
+      }).join("");
+    }
+    $("kbBody").innerHTML = html;
+  }
+
+  async function analyze() {
+    const id = $("tinyId").value.trim();
+    if (!id && !($("alertSource").value === "manual" && $("mVplmn").value.trim())) return;
+    if ($("mode").value === "manual" && $("mIccids").value === "") {
+      $("analysis").innerHTML = '<div class="alert alert-warning mb-0">Enter the impacted device count.</div>'; return;
+    }
+    $("analysis").innerHTML = `<div class="muted">Analysing ${esc(id || $("mVplmn").value)}… (this can take up to a minute)</div>`;
+    $("draftCard").classList.add("d-none");
+    $("kbCard").classList.add("d-none");
+    try {
+      const r = await fetch("/nexora/api/analyze", { method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ tiny_id: id, mode: $("mode").value, alert_source: $("alertSource").value,
+          use_ai: $("useAi").checked, jsm_ticket: $("ticket").value,
+          manual_iccids: $("mIccids").value, duration_minutes: $("mDuration").value, country: $("mCountry").value,
+          manual_alert: { vplmn: $("mVplmn").value, error_type: $("mError").value.split("|")[0],
+                          scope: $("mError").value.split("|")[1], start_time_utc: $("mStart").value } }) });
+      last = await r.json(); render(last);
+    } catch (e) { $("analysis").innerHTML = `<div class="alert alert-danger">${esc(e)}</div>`; }
+  }
+
+  async function decide(decision) {
+    if (!last || !last.recommendation) return;
+    await fetch("/nexora/api/approve", { method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ tiny_id: last.alert.tiny_id, decision, engineer: $("engineer").value,
+        template_id: last.recommendation.template_id, severity: last.severity && last.severity.severity,
+        title: $("draftTitle").value, body: $("draftBody").value }) });
+    $("approveNote").textContent = decision === "approved"
+      ? "Approved and logged. Copy the text and publish it on Statuspage." : "Rejected and logged.";
+  }
+
+  $("btnAnalyze").onclick = analyze;
+  $("tinyId").addEventListener("keydown", e => { if (e.key === "Enter") analyze(); });
+  $("btnReload").onclick = loadAlerts;
+  const syncManual = () => {
+    $("manualImpact").classList.toggle("d-none", $("mode").value !== "manual");
+    $("manualAlert").classList.toggle("d-none", $("alertSource").value !== "manual");
+  };
+  $("mode").onchange = syncManual;
+  $("alertSource").onchange = () => { syncManual(); if ($("alertSource").value !== "manual") loadAlerts(); };
+  syncManual();
+  $("btnApprove").onclick = () => decide("approved");
+  $("btnReject").onclick = () => decide("rejected");
+  $("btnCopy").onclick = () => navigator.clipboard.writeText($("draftTitle").value + "\n\n" + $("draftBody").value);
+  loadConfig(); loadAlerts();
+})();
+</script>
+{% endblock %}

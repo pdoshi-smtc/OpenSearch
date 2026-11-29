@@ -21,16 +21,12 @@ nexora_bp = Blueprint(
 )
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-DATA_JSON = os.path.join(ROOT, "data", "data.json")
 ALERTS_JSON = os.path.join(ROOT, "data", "alerts.json")
 COVERAGE_DATA_JSON = os.path.join(ROOT, "data", "coverage data.json")
 
-_hits_lock = threading.Lock()
-_cached_hits: Optional[List[dict]] = None
 _coverage_lock = threading.Lock()
 _cached_coverage: Optional[List[dict]] = None
 
-MAX_OPENSEARCH_EVENTS = 20000
 
 # Minimal country → MCC (mobile country code) prefix for filtering OpenSearch docs
 COUNTRY_MCC_PREFIX: Dict[str, str] = {
@@ -94,7 +90,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "")
-OPENROUTER_MODEL   = "liquid/lfm-2.5-1.2b-thinking:free"  # free model
+OPENROUTER_MODEL   = "nvidia/nemotron-3.5-super-vl:free" 
 
 NEXORA_SYSTEM = """You are Nexora, an advanced GNOC (Global Network Operations Center) AI assistant built on the TINA platform.
 
@@ -333,19 +329,6 @@ def country_to_mcc_prefix(country: str) -> Optional[str]:
     return COUNTRY_MCC_PREFIX.get(k)
 
 
-def get_cached_hits() -> List[dict]:
-    global _cached_hits
-    with _hits_lock:
-        if _cached_hits is None:
-            if not os.path.isfile(DATA_JSON):
-                _cached_hits = []
-            else:
-                with open(DATA_JSON, "r", encoding="utf-8", errors="ignore") as f:
-                    blob = json.load(f)
-                _cached_hits = blob.get("hits", {}).get("hits", []) or []
-        return _cached_hits
-
-
 def _norm_txt(s: str) -> str:
     return re.sub(r"\s+", " ", (s or "").strip().lower())
 
@@ -537,190 +520,6 @@ def parse_alert_center_time(alert: dict) -> Optional[datetime]:
     return None
 
 
-def parse_doc_timestamp(doc: dict) -> Optional[datetime]:
-    raw = doc.get("timestamp") or doc.get("Event-Timestamp")
-    if not raw:
-        return None
-    s = str(raw).replace("Z", "")[:19]
-    for fmt in ("%Y-%m-%dT%H:%M:%S", "%Y-%m-%d %H:%M:%S"):
-        try:
-            return datetime.strptime(s[:19], fmt)
-        except ValueError:
-            continue
-    return None
-
-
-def vplmn_matches(doc_vplmn: str, needle: str) -> bool:
-    if not needle or not needle.strip():
-        return True
-    d = (doc_vplmn or "").strip().lower()
-    n = needle.strip().lower()
-    return n in d or d in n
-
-
-def sponsor_matches(doc_partner: str, needle: str) -> bool:
-    if not needle or not needle.strip():
-        return True
-    d = (doc_partner or "").strip().lower()
-    n = needle.strip().lower()
-    return n in d or d in n
-
-
-def mcc_matches(doc_mcc: str, prefix: Optional[str]) -> bool:
-    if not prefix:
-        return True
-    m = (doc_mcc or "").strip()
-    return m.startswith(prefix)
-
-
-def analyze_opensearch_correlation(
-    center: datetime,
-    vplmn_needle: str,
-    sponsor_needle: str,
-    mcc_prefix: Optional[str],
-    symptoms: str,
-) -> Dict[str, Any]:
-    hits = get_cached_hits()
-    window_start = center - timedelta(hours=1)
-    window_end = center + timedelta(hours=1)
-    prev_start = window_start - timedelta(days=1)
-    prev_end = window_end - timedelta(days=1)
-
-    sym = (symptoms or "").lower()
-    focus_lost = "lost" in sym and "service" in sym
-    focus_lu = any(x in sym for x in ("location", "ulr", "tau", "location update"))
-
-    def window_stats(start: datetime, end: datetime) -> Dict[str, Any]:
-        result_counts: Dict[str, int] = {}
-        procedures: Dict[str, int] = {}
-        customers: set = set()
-        partners: set = set()
-        imsis: set = set()
-        iccids: set = set()
-        sim_versions: Counter[str] = Counter()
-        service_types: Counter[str] = Counter()
-        sim_status: Counter[str] = Counter()
-        n = 0
-        capped = False
-        for item in hits:
-            if n >= MAX_OPENSEARCH_EVENTS:
-                capped = True
-                break
-            doc = item.get("_source", {}).get("doc", {})
-            if not vplmn_matches(doc.get("vplmn", ""), vplmn_needle):
-                continue
-            if not sponsor_matches(doc.get("roaming_partner", ""), sponsor_needle):
-                continue
-            if not mcc_matches(str(doc.get("mcc", "")), mcc_prefix):
-                continue
-            ts = parse_doc_timestamp(doc)
-            if ts is None or not (start <= ts <= end):
-                continue
-            rd = (doc.get("result_detail") or "").strip() or "(empty)"
-            if focus_lost and rd.lower() != "lost-service":
-                continue
-            if focus_lu:
-                proc_u = (doc.get("procedure") or "").upper()
-                if proc_u not in ("ULR", "AIR", "TAU", "ULA"):
-                    continue
-            n += 1
-            result_counts[rd] = result_counts.get(rd, 0) + 1
-            proc = doc.get("procedure") or "(none)"
-            procedures[proc] = procedures.get(proc, 0) + 1
-            cn = (doc.get("customer_name") or "").strip()
-            if cn:
-                customers.add(cn)
-            rp = (doc.get("roaming_partner") or "").strip()
-            if rp:
-                partners.add(rp)
-            imsi = (doc.get("imsi") or "").strip()
-            if imsi:
-                imsis.add(imsi)
-            iccid = (doc.get("iccid") or "").strip()
-            if iccid:
-                iccids.add(iccid)
-            sv = (doc.get("sim_version") or "").strip() or "(unknown sim_version)"
-            sim_versions[sv] += 1
-            st = (doc.get("service_type") or "").strip() or "(unknown service_type)"
-            service_types[st] += 1
-            ss = (doc.get("sim_status") or "").strip() or "(unknown sim_status)"
-            sim_status[ss] += 1
-        return {
-            "count": n,
-            "capped": capped,
-            "result_detail": result_counts,
-            "procedures": procedures,
-            "customers": sorted(customers)[:12],
-            "roaming_partners": sorted(partners)[:12],
-            "unique_imsi": len(imsis),
-            "unique_iccid": len(iccids),
-            "sim_versions": dict(sim_versions.most_common(10)),
-            "service_types": dict(service_types.most_common(8)),
-            "sim_status": dict(sim_status.most_common(6)),
-        }
-
-    cur = window_stats(window_start, window_end)
-    prev = window_stats(prev_start, prev_end)
-
-    narrative: List[str] = []
-    if not hits:
-        narrative.append(
-            "**OpenSearch export** (`data/data.json`) was not found or is empty — Nexora cannot slice traffic from the snapshot."
-        )
-    else:
-        narrative.append(
-            f"**Time window** (alert-centred): **{window_start.strftime('%Y-%m-%d %H:%M')}** → "
-            f"**{window_end.strftime('%Y-%m-%d %H:%M')}** UTC (±1h)."
-        )
-        narrative.append(
-            f"**VPLMN / network filter:** `{vplmn_needle or '— (any VPLMN)'}`. "
-            f"**Sponsor / roaming partner:** `{sponsor_needle or 'any'}`. "
-            f"**MCC filter:** `{mcc_prefix or 'any'}`."
-        )
-        if focus_lost:
-            narrative.append("You mentioned **lost service** — Nexora filtered to `result_detail == lost-service`.")
-        if focus_lu:
-            narrative.append(
-                "You mentioned **location / mobility** — Nexora filtered to procedures **ULR, AIR, TAU, ULA**."
-            )
-        if cur.get("capped"):
-            narrative.append(
-                f"_(OpenSearch scan capped at **{MAX_OPENSEARCH_EVENTS}** events in-window for speed — counts are a lower bound.)_"
-            )
-        narrative.append(
-            f"**Events in window:** **{cur['count']}** (vs **{prev['count']}** same clock window yesterday). "
-            f"**Distinct subscribers (IMSI):** **{cur.get('unique_imsi', 0)}**. "
-            f"**Distinct SIMs (ICCID):** **{cur.get('unique_iccid', 0)}**."
-        )
-        if cur.get("sim_versions"):
-            sv_s = ", ".join(f"{k}: {v}" for k, v in list(cur["sim_versions"].items())[:6])
-            narrative.append("**SIM profile versions in slice:** " + sv_s)
-        if cur.get("service_types"):
-            st_s = ", ".join(f"{k}: {v}" for k, v in list(cur["service_types"].items())[:5])
-            narrative.append("**Service types (plan / product class):** " + st_s)
-        if cur.get("sim_status"):
-            ss_s = ", ".join(f"{k}: {v}" for k, v in list(cur["sim_status"].items())[:5])
-            narrative.append("**SIM lifecycle status:** " + ss_s)
-        if cur["result_detail"]:
-            top_rd = sorted(cur["result_detail"].items(), key=lambda x: -x[1])[:5]
-            narrative.append(
-                "**Diameter / procedure result mix:** " + ", ".join(f"{k}: {v}" for k, v in top_rd)
-            )
-        if cur["customers"]:
-            narrative.append("**Sample enterprise names:** " + ", ".join(cur["customers"][:8]))
-        if cur["roaming_partners"]:
-            narrative.append("**Roaming partners in the slice:** " + ", ".join(cur["roaming_partners"][:8]))
-
-    return {
-        "window_utc": {
-            "start": window_start.isoformat(sep=" "),
-            "end": window_end.isoformat(sep=" "),
-        },
-        "current": cur,
-        "previous_day": prev,
-        "narrative": "\n\n".join(narrative),
-    }
-
 def run_validation_checks(
     tiny_id: str,
     vplmn: str,
@@ -729,116 +528,44 @@ def run_validation_checks(
     coverage_matches: int,
     coverage_file_ok: bool,
     alert: Optional[dict] = None,
+    impacted: Optional[Dict[str, Any]] = None,
+    impacted_error: str = "",
 ) -> List[Dict[str, str]]:
     """
-    Validation checks — now includes a real lost-service count from data.json
-    using the alert's createdAt_readable as the time anchor (±1 hour).
+    Validation checks. The impact check uses the live OpenSearch impacted-device count
+    (ACTIVE SIMs + alert error + VPLMN, alert start ±10 min vs the same window a day earlier).
     """
 
-    # ── Lost-service count ──────────────────────────────────────────────────
-    lost_current = 0
-    lost_previous = 0
-    lost_customers: set = set()
-    lost_partners: set = set()
-    lost_sim_versions: set = set()
-    lost_service_types: set = set()
-    lost_window_note = ""
-    lost_status = "pending"
-    lost_detail = "No tinyId supplied — cannot anchor time window."
-
-    if alert:
-        center = parse_alert_center_time(alert)
-        if center:
-            window_start  = center - timedelta(hours=1)
-            window_end    = center + timedelta(hours=1)
-            prev_start    = window_start - timedelta(days=1)
-            prev_end      = window_end   - timedelta(days=1)
-
-            vplmn_needle = vplmn.strip() if vplmn else ""
-            hits = get_cached_hits()
-
-            def count_lost(start: datetime, end: datetime):
-                n = 0
-                custs:  set = set()
-                parts:  set = set()
-                simvs:  set = set()
-                svcts:  set = set()
-                for item in hits:
-                    doc = item.get("_source", {}).get("doc", {})
-                    doc_vplmn = doc.get("vplmn", "").strip()
-                    if vplmn_needle and doc_vplmn != vplmn_needle:
-                        continue
-                    if doc.get("result_detail", "").strip().lower() != "lost-service":
-                        continue
-                    ts = parse_doc_timestamp(doc)
-                    if ts is None or not (start <= ts <= end):
-                        continue
-                    n += 1
-                    c = doc.get("customer_name", "").strip()
-                    p = doc.get("roaming_partner", "").strip()
-                    sv = doc.get("sim_version", "").strip()
-                    st = doc.get("service_type", "").strip()
-                    if c:  custs.add(c)
-                    if p:  parts.add(p)
-                    if sv: simvs.add(sv)
-                    if st: svcts.add(st)
-                return n, custs, parts, simvs, svcts
-
-            lost_current,  lost_customers,   lost_partners, \
-            lost_sim_versions, lost_service_types = count_lost(window_start, window_end)
-
-            lost_previous, *_ = count_lost(prev_start, prev_end)
-
-            lost_window_note = (
-                f"{window_start.strftime('%Y-%m-%d %H:%M')} → "
-                f"{window_end.strftime('%Y-%m-%d %H:%M')} UTC"
-            )
-
-            if lost_current == 0 and lost_previous == 0:
-                lost_status = "ok"
-                lost_detail = (
-                    f"No `lost-service` events for VPLMN `{vplmn_needle or 'any'}` "
-                    f"in window ({lost_window_note}). Previous day also 0."
-                )
-            elif lost_current > lost_previous * 1.5 + 1:
-                lost_status = "warn"
-                lost_detail = (
-                    f"**{lost_current}** lost-service events in window ({lost_window_note}), "
-                    f"vs **{lost_previous}** same window yesterday — spike detected. "
-                    f"Customers: {', '.join(sorted(lost_customers)[:6]) or 'none'}. "
-                    f"Partners: {', '.join(sorted(lost_partners)[:6]) or 'none'}. "
-                    f"SIM versions: {', '.join(sorted(lost_sim_versions)[:6]) or 'none'}. "
-                    f"Service types: {', '.join(sorted(lost_service_types)[:6]) or 'none'}."
-                )
-            else:
-                lost_status = "ok"
-                lost_detail = (
-                    f"**{lost_current}** lost-service events in window ({lost_window_note}), "
-                    f"vs **{lost_previous}** yesterday — within normal range. "
-                    f"Customers: {', '.join(sorted(lost_customers)[:6]) or 'none'}."
-                )
-        else:
-            lost_status = "warn"
-            lost_detail = f"Alert found for tinyId `{tiny_id}` but timestamp could not be parsed."
+    # ── Impacted devices (live OpenSearch) ─────────────────────────────────────
+    if impacted:
+        aw, pw = impacted["alert_window"], impacted.get("previous_day_window") or {}
+        sev = (impacted.get("severity") or {}).get("display", "")
+        imp_status = "warn" if impacted["impacted_devices"] > 0 else "ok"
+        imp_detail = (
+            f"**{impacted['impacted_devices']}** impacted devices "
+            f"(|{aw['total_devices']} - {pw.get('total_devices', 0)}|) with {impacted['result_value']} on "
+            f"`{vplmn or 'the VPLMN'}`, window {aw['window_utc'][0]} – {aw['window_utc'][1][11:]} UTC"
+            + (f"; severity {sev}." if sev else ".")
+        )
+    elif alert:
+        imp_status = "warn"
+        imp_detail = f"Live OpenSearch count not available: {impacted_error[:200] or 'unknown error'}."
     elif tiny_id:
-        lost_status = "warn"
-        lost_detail = f"tinyId `{tiny_id}` not found in `alerts.json` — cannot anchor time window."
+        imp_status = "warn"
+        imp_detail = f"tinyId `{tiny_id}` not found in `alerts.json` — cannot anchor the time window."
+    else:
+        imp_status = "pending"
+        imp_detail = "No tinyId supplied — cannot anchor the time window."
 
     # ── Coverage check ───────────────────────────────────────────────────────
-    cov_status = "ok" if coverage_matches else ("warn" if coverage_file_ok else "warn")
+    cov_status = "ok" if coverage_matches else "warn"
 
     checks = [
         {
-            "id": "lost_service_count",
-            "label": "Nexora — lost-service events (alert time window ±1 h)",
-            "status": lost_status,
-            "detail": lost_detail,
-        },
-        {
-            "id": "alert_opensearch",
-            "label": "Nexora — alert time ↔ OpenSearch export",
-            "status": "ok",
-            "detail": "Sliced `data/data.json` around the alert centre (±1h) with your filters.",
+            "id": "impacted_devices",
+            "label": "Nexora — impacted devices (live OpenSearch, alert ±10 min vs day before)",
+            "status": imp_status,
+            "detail": imp_detail,
         },
         {
             "id": "coverage_file",
@@ -861,7 +588,7 @@ def run_validation_checks(
             "id": "jira_similarity",
             "label": "Nexora — Jira similarity",
             "status": "ok",
-            "detail": "Semantic search over indexed Jira tickets for comparable fixes.",
+            "detail": "Meaning + keyword (Qdrant) search over indexed Jira tickets for comparable fixes.",
         },
     ]
     return checks
@@ -875,17 +602,21 @@ def _format_similar_results(raw: Any, limit: int = 5) -> List[Dict[str, Any]]:
     for r in rows[:limit]:
         if not isinstance(r, dict):
             continue
-        desc = (r.get("description") or "")[:420]
+        # The last comment is usually how the ticket was fixed; fall back to the description.
+        last = (r.get("last_comment") or "").strip()
+        snippet = (last or r.get("description") or "")[:420]
         out.append(
             {
                 "issue_key": r.get("issue_key") or r.get("key") or "—",
                 "summary": (r.get("summary") or "")[:280],
                 "status": r.get("status") or "",
+                "url": r.get("url") or "",
                 "match_score": r.get("combined_score")
                 or r.get("match_score")
                 or r.get("similarity_score")
                 or "",
-                "resolution_snippet": desc,
+                "resolution_snippet": snippet,
+                "snippet_source": "last comment" if last else "description",
             }
         )
     return out
@@ -893,18 +624,16 @@ def _format_similar_results(raw: Any, limit: int = 5) -> List[Dict[str, Any]]:
 
 def rag_search(query: str, top_k: int = 6) -> Tuple[List[Dict[str, Any]], Optional[str]]:
     try:
-        from similarity_search.routes import rag_engine
+        from similarity_search.routes import get_rag_engine
+        rag_engine = get_rag_engine()  # lazy: opens Qdrant on first use
     except Exception as e:
-        return [], str(e)
-
-    if not rag_engine:
-        return [], "Similarity engine not initialized"
+        return [], f"Similarity engine not available: {e}"
 
     try:
         data = rag_engine.search_similar_tickets_advanced(
             query=query,
             top_k=top_k,
-            search_type="semantic",
+            search_type="fusion",
             status_filter=None,
             date_weight=0.35,
             similarity_weight=0.65,
@@ -1004,8 +733,8 @@ def generate_templates(
 - **Sponsor / roaming partner:** {sponsor or 'TBD'}
 - **Country:** {country or 'TBD'}
 
-**Nexora — OpenSearch export slice**
-{opensearch_narrative[:700]}
+**Nexora — Impacted devices (live OpenSearch)**
+{opensearch_narrative[:900]}
 
 **Nexora — Coverage workbook correlation**
 {coverage_narrative[:700]}
@@ -1015,7 +744,7 @@ def generate_templates(
 
 **Impact**
 - Services: data / SMS / voice / location update (confirm from slice)
-- Devices: IMSI / ICCID counts, SIM versions, and service types are listed in Nexora’s OpenSearch summary.
+- Devices: impacted ACTIVE device count and service types are in the impacted-devices section above.
 
 **Checklist**
 - [ ] PCAP attached if partner escalation needs signalling proof
@@ -1031,7 +760,7 @@ def generate_templates(
 **Status**: Investigating  
 **Scope**: {country or 'Region TBD'} — **{net_label}** ({sponsor or 'sponsor TBD'})
 
-**Nexora summary**: I correlated the exported OpenSearch window with your alert time, validated roaming rows in `coverage data.json`, and matched historical Jira incidents (**{key}**). Distinct subscriber and SIM counts, SIM versions, and service types are in the internal Nexora panel.
+**Nexora summary**: I counted impacted active devices in live OpenSearch around the alert time (compared with the same window a day earlier), validated roaming rows in `coverage data.json`, and matched historical Jira incidents (**{key}**). Device counts by service type are in the internal Nexora panel.
 
 **Customer-facing line**: We are investigating reports that may affect roaming connectivity. We will post the next update within 30 minutes or sooner if the root cause is confirmed.
 
@@ -1049,106 +778,6 @@ def _yes_no(text: str) -> Optional[bool]:
     if t in ("no", "n", "nope", "skip", "not now", "continue"):
         return False
     return None
-
-def build_lost_service_narrative(
-    tiny_id: str,
-    vplmn: str,
-    alert: Optional[dict],
-) -> str:
-    """
-    Returns a formatted lost-service analysis block for the main chat message.
-    Mirrors the reference script output exactly.
-    """
-    if not alert:
-        if tiny_id:
-            return f"_(tinyId `{tiny_id}` not found in `alerts.json` — cannot anchor lost-service window.)_"
-        return ""
-
-    center = parse_alert_center_time(alert)
-    if not center:
-        return f"_(Alert found for tinyId `{tiny_id}` but timestamp could not be parsed.)_"
-
-    window_start = center - timedelta(hours=1)
-    window_end   = center + timedelta(hours=1)
-    prev_start   = window_start - timedelta(days=1)
-    prev_end     = window_end   - timedelta(days=1)
-
-    vplmn_needle = (vplmn or "").strip()
-    hits = get_cached_hits()
-
-    def analyze(start: datetime, end: datetime):
-        count = 0
-        customers:     set = set()
-        partners:      set = set()
-        sim_versions:  set = set()
-        service_types: set = set()
-        for item in hits:
-            doc = item.get("_source", {}).get("doc", {})
-            if vplmn_needle and doc.get("vplmn", "").strip() != vplmn_needle:
-                continue
-            if doc.get("result_detail", "").strip().lower() != "lost-service":
-                continue
-            ts = parse_doc_timestamp(doc)
-            if ts is None or not (start <= ts <= end):
-                continue
-            count += 1
-            c  = doc.get("customer_name",    "").strip()
-            p  = doc.get("roaming_partner",  "").strip()
-            sv = doc.get("sim_version",      "").strip()
-            st = doc.get("service_type",     "").strip()
-            if c:  customers.add(c)
-            if p:  partners.add(p)
-            if sv: sim_versions.add(sv)
-            if st: service_types.add(st)
-        return count, customers, partners, sim_versions, service_types
-
-    cur_count, cur_custs, cur_parts, cur_simvs, cur_svcts = analyze(window_start, window_end)
-    prev_count, *_ = analyze(prev_start, prev_end)
-
-    alert_msg = alert.get("message", "")
-    lines = [
-        "**Nexora — Lost-Service Analysis (alert time window ±1 h)**",
-        "",
-        f"**Alert message:** {alert_msg[:180]}{'…' if len(alert_msg) > 180 else ''}",
-        f"**Extracted VPLMN:** `{vplmn_needle or '(not found)'}`",
-        f"**Time window (current):** {window_start.strftime('%Y-%m-%d %H:%M')} → {window_end.strftime('%Y-%m-%d %H:%M')} UTC",
-        f"**Time window (previous day):** {prev_start.strftime('%Y-%m-%d %H:%M')} → {prev_end.strftime('%Y-%m-%d %H:%M')} UTC",
-        "",
-        "**--- RESULTS ---**",
-        f"**VPLMN:** {vplmn_needle or '(any)'}",
-        "",
-        "**--- CURRENT WINDOW ---**",
-        f"**Count:** {cur_count}",
-        "",
-        f"**Unique Customers ({len(cur_custs)}):**",
-        (", ".join(sorted(cur_custs)) if cur_custs else "_None_"),
-        "",
-        f"**Roaming Partners ({len(cur_parts)}):**",
-        (", ".join(sorted(cur_parts)) if cur_parts else "_None_"),
-        "",
-        f"**SIM Versions ({len(cur_simvs)}):**",
-        (", ".join(sorted(cur_simvs)) if cur_simvs else "_None_"),
-        "",
-        f"**Service Types ({len(cur_svcts)}):**",
-        (", ".join(sorted(cur_svcts)) if cur_svcts else "_None_"),
-        "",
-        "**--- PREVIOUS DAY WINDOW ---**",
-        f"**Count:** {prev_count}",
-    ]
-
-    # Spike callout
-    if cur_count > 0 and prev_count == 0:
-        lines.append("")
-        lines.append(f"⚠️ **Spike detected:** {cur_count} lost-service events today vs 0 yesterday.")
-    elif cur_count > prev_count * 1.5 + 1:
-        pct = int((cur_count - prev_count) / max(prev_count, 1) * 100)
-        lines.append("")
-        lines.append(f"⚠️ **Spike detected:** {cur_count} today vs {prev_count} yesterday (+{pct}% increase).")
-    elif cur_count == 0:
-        lines.append("")
-        lines.append("✅ **No lost-service events** in this window for the given VPLMN.")
-
-    return "\n".join(lines)
 
 @nexora_bp.route("/")
 def nexora_home():
@@ -1540,108 +1169,38 @@ def interact():
     if not vplmn and tok:
         vplmn = tok[0]
 
-    # ── Lost-service block ────────────────────────────────────────────────────
-    def build_lost_service_block() -> str:
-        if not alert:
-            if tiny_id:
-                return f"_(tinyId `{tiny_id}` not found in `alerts.json` — cannot anchor lost-service window.)_"
-            return ""
+    # ── Impacted devices (live OpenSearch: ACTIVE + error + VPLMN, alert ±10 min vs a day earlier) ──
+    impacted_block = ""
+    impacted_devices = None
+    impacted_error = ""
+    if alert:
+        try:
+            from .engine.pipeline import impacted_devices_for_alert
+            imp = impacted_devices_for_alert(alert)
+        except Exception as e:  # noqa: BLE001 - never block the assistant on OpenSearch
+            imp = {"ok": False, "error": str(e)}
+        if imp.get("ok"):
+            impacted_devices = imp["active_devices"]
+            impacted_block = "**Nexora — Impacted devices (live OpenSearch)**\n\n" + imp["markdown"]
+        else:
+            impacted_error = str(imp.get("error") or "")
+            impacted_block = (f"_(Impacted-device count not available: {impacted_error[:200]}. "
+                              "Check the VPN and the OpenSearch login, then ask again.)_")
+    elif tiny_id:
+        impacted_block = (f"_(tinyId `{tiny_id}` not found in `alerts.json` — cannot anchor the "
+                          "impacted-device window. Refresh alerts on the Alert Management page.)_")
 
-        ts_center = parse_alert_center_time(alert)
-        if not ts_center:
-            return f"_(Alert found for tinyId `{tiny_id}` but timestamp could not be parsed.)_"
-
-        w_start = ts_center - timedelta(hours=1)
-        w_end   = ts_center + timedelta(hours=1)
-        p_start = w_start   - timedelta(days=1)
-        p_end   = w_end     - timedelta(days=1)
-
-        needle = vplmn.strip()
-        hits   = get_cached_hits()
-
-        def analyze(start: datetime, end: datetime):
-            count         = 0
-            customers:     set = set()
-            partners:      set = set()
-            sim_versions:  set = set()
-            service_types: set = set()
-            for item in hits:
-                doc = item.get("_source", {}).get("doc", {})
-                if needle and doc.get("vplmn", "").strip() != needle:
-                    continue
-                if doc.get("result_detail", "").strip().lower() != "lost-service":
-                    continue
-                ts = parse_doc_timestamp(doc)
-                if ts is None or not (start <= ts <= end):
-                    continue
-                count += 1
-                c  = doc.get("customer_name",  "").strip()
-                p  = doc.get("roaming_partner", "").strip()
-                sv = doc.get("sim_version",     "").strip()
-                st = doc.get("service_type",    "").strip()
-                if c:  customers.add(c)
-                if p:  partners.add(p)
-                if sv: sim_versions.add(sv)
-                if st: service_types.add(st)
-            return count, customers, partners, sim_versions, service_types
-
-        cur_count,  cur_custs, cur_parts, cur_simvs, cur_svcts = analyze(w_start, w_end)
-        prev_count, *_                                          = analyze(p_start, p_end)
-
-        a_msg = alert.get("message", "")
-        lines = [
-            "**Nexora — Lost-Service Analysis (alert time window ±1 h)**",
-            "",
-            f"**Alert message:** {a_msg[:180]}{'…' if len(a_msg) > 180 else ''}",
-            f"**Extracted VPLMN:** `{needle or '(not found)'}`",
-            f"**Time window (current):** {w_start.strftime('%Y-%m-%d %H:%M')} → {w_end.strftime('%Y-%m-%d %H:%M')} UTC",
-            f"**Time window (prev day):** {p_start.strftime('%Y-%m-%d %H:%M')} → {p_end.strftime('%Y-%m-%d %H:%M')} UTC",
-            "",
-            "**--- RESULTS ---**",
-            f"**VPLMN:** {needle or '(any)'}",
-            "",
-            "**--- CURRENT WINDOW ---**",
-            f"**Count:** {cur_count}",
-            "",
-            f"**Unique Customers ({len(cur_custs)}):**",
-            (", ".join(sorted(cur_custs)) if cur_custs else "_None_"),
-            "",
-            f"**Roaming Partners ({len(cur_parts)}):**",
-            (", ".join(sorted(cur_parts)) if cur_parts else "_None_"),
-            "",
-            f"**SIM Versions ({len(cur_simvs)}):**",
-            (", ".join(sorted(cur_simvs)) if cur_simvs else "_None_"),
-            "",
-            f"**Service Types ({len(cur_svcts)}):**",
-            (", ".join(sorted(cur_svcts)) if cur_svcts else "_None_"),
-            "",
-            "**--- PREVIOUS DAY WINDOW ---**",
-            f"**Count:** {prev_count}",
-        ]
-
-        if cur_count > 0 and prev_count == 0:
-            lines += ["", f"⚠️ **Spike detected:** {cur_count} lost-service events today vs 0 yesterday."]
-        elif cur_count > prev_count * 1.5 + 1:
-            pct = int((cur_count - prev_count) / max(prev_count, 1) * 100)
-            lines += ["", f"⚠️ **Spike detected:** {cur_count} today vs {prev_count} yesterday (+{pct}% increase)."]
-        elif cur_count == 0:
-            lines += ["", "✅ **No lost-service events** in this window for the given VPLMN."]
-
-        return "\n".join(lines)
-
-    lost_service_block = build_lost_service_block()
-
-    # ── Coverage (no OpenSearch traffic slice) ────────────────────────────────
-    mcc_prefix    = country_to_mcc_prefix(country)
+    # ── Coverage ──────────────────────────────────────────────────────────────
     cov_report    = build_coverage_file_report(country, vplmn, sponsor, symptoms)
     cov_narrative = cov_report.get("narrative", "")
 
-    # Keep opensearch_report for internal use (validation checks / templates)
-    # but do NOT include its narrative in the chat message
-    opensearch_report = analyze_opensearch_correlation(
-        center, vplmn, sponsor, mcc_prefix, symptoms
-    )
-    os_narrative = opensearch_report.get("narrative", "")
+    # Impact summary for the action plan, templates and session (live OpenSearch only)
+    opensearch_report = {
+        "current": {"count": impacted_devices["alert_window"]["total_devices"] if impacted_devices else 0},
+        "impacted_devices": impacted_devices,
+        "narrative": impacted_block,
+    }
+    os_narrative = impacted_block
 
     networks = extract_network_names(f"{vplmn} {symptoms}")
     if vplmn.strip():
@@ -1657,6 +1216,8 @@ def interact():
         coverage_matches=int(cov_report.get("matches") or 0),
         coverage_file_ok=bool(cov_report.get("source_found")),
         alert=alert,
+        impacted=impacted_devices,
+        impacted_error=impacted_error,
     )
 
     coverage = coverage_context_for_network(networks)
@@ -1681,7 +1242,9 @@ def interact():
 
     # ── Pre-build JSM ticket content (sent to browser; created only on confirm) ─
     jsm_summary = f"[GNOC] {alert_msg[:120] if alert_msg else (vplmn or 'Network') + ' - ' + symptoms[:60]}"
-    jsm_description = f"""{lost_service_block}
+    impacted_line = (f"Impacted devices: {impacted_devices['impacted_devices']}\n\n"
+                     if impacted_devices else "")
+    jsm_description = f"""{impacted_line}{impacted_block}
 
 --- Coverage ---
 {cov_narrative[:800]}
@@ -1713,9 +1276,9 @@ Sponsor: {sponsor}
     # ── Assemble reply ────────────────────────────────────────────────────────
     reply_lines: List[str] = []
 
-    # 1. Lost-service analysis
-    if lost_service_block:
-        reply_lines.append(lost_service_block)
+    # 0. Impacted devices (live count that goes into the JSM ticket)
+    if impacted_block:
+        reply_lines.append(impacted_block)
         reply_lines.append("")
 
     # 2. Coverage workbook
@@ -1738,7 +1301,7 @@ Sponsor: {sponsor}
     # 5. Ticket confirmation prompt
     reply_lines.append(
         "\n\n---\n\n"
-        "**Nexora:** Based on the lost-service analysis above, do you want to "
+        "**Nexora:** Based on the impacted-device analysis above, do you want to "
         "**create a JSM ticket** now with this information?"
     )
 
@@ -1753,11 +1316,12 @@ Sponsor: {sponsor}
         "rag_error":         rag_error,
         "templates":         templates,
         "opensearch_report": opensearch_report,
+        "impacted_devices":  impacted_devices,
         **session_payload(
             networks,
             os_narrative,
             cov_narrative,
-            lost_block  = lost_service_block,
+            lost_block  = impacted_block,
             jsm_summary = jsm_summary,
             jsm_desc    = jsm_description,
         ),

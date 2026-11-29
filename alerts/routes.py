@@ -1,8 +1,12 @@
 from flask import Blueprint, render_template, jsonify, request
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 import json
 import os
+import threading
 from dotenv import load_dotenv
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+_refresh_lock = threading.Lock()
 
 # Load environment variables
 load_dotenv()
@@ -21,7 +25,7 @@ class AlertsManager:
         """Load alerts from JSON file"""
         try:
             if os.path.exists(self.alerts_file):
-                with open(self.alerts_file, 'r') as f:
+                with open(self.alerts_file, 'r', encoding='utf-8') as f:
                     return json.load(f)
             else:
                 print(f"Warning: {self.alerts_file} not found")
@@ -171,7 +175,7 @@ def initialize_alerts_manager():
     global alerts_manager
     try:
         print("Initializing Alerts Manager...")
-        alerts_file = os.path.join('data', 'alerts.json')
+        alerts_file = os.path.join(ROOT, 'data', 'alerts.json')
         alerts_manager = AlertsManager(alerts_file)
         print("✅ Alerts Manager initialized successfully")
     except Exception as e:
@@ -254,13 +258,23 @@ def get_alert_trends():
 
 @alerts_bp.route('/api/alerts/refresh')
 def refresh_alerts():
-    """Refresh alerts data from file"""
+    """Fetch new alerts from the JSM alerts API into data/alerts.json, then reload.
+    The first run fetches the last ALERTS_DAYS_BACK days (default 30); later runs only new ones."""
+    if not _refresh_lock.acquire(blocking=False):
+        return jsonify({'success': False, 'error': 'A refresh is already running, try again shortly'}), 409
     try:
+        from scripts.extract_alerts_data import AlertsDataExtractor
+        result = AlertsDataExtractor().refresh()
         alerts_manager.reload_alerts()
         return jsonify({
             'success': True,
-            'message': 'Alerts data refreshed successfully',
-            'total_alerts': len(alerts_manager.alerts_data.get('alerts', []))
+            'message': f"Fetched {result['fetched']} alerts from JSM; "
+                       f"{result['total']} alerts in the last {result['window_days']} days",
+            'total_alerts': result['total'],
+            'fetched': result['fetched'],
+            'last_updated': alerts_manager.alerts_data.get('metadata', {}).get('fetched_at'),
         })
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        return jsonify({'success': False, 'error': str(e)}), 500
+    finally:
+        _refresh_lock.release()

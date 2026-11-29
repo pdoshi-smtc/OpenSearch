@@ -603,24 +603,9 @@
             await searchAlerts(startDate, endDate);
         });
 
-        async function searchAlerts(startDate, endDate) {
-            showLoading();
-
-            try {
-                const response = await fetch(`/alerts/api/alerts?start=${startDate}&end=${endDate}`);
-                const data = await response.json();
-
-                if (!response.ok) {
-                    throw new Error(data.error || 'Failed to fetch alerts');
-                }
-
-                currentResults = data;
-                displayResults(data);
-                exportBtn.style.display = 'inline-flex';
-            } catch (error) {
-                hideLoading();
-                showError(error.message);
-            }
+        // The date pickers show local time; the server filters in UTC.
+        function toUtc(localValue) {
+            return new Date(localValue).toISOString().slice(0, 19);
         }
 
         function displayResults(data) {
@@ -735,7 +720,8 @@
         `;
         }
 
-        function setDateRange(range) {
+        // Called from the quick-range buttons' onclick, so it must be global.
+        window.setDateRange = function (range) {
             const now = new Date();
             const endDate = document.getElementById('endDate');
             const startDate = document.getElementById('startDate');
@@ -764,7 +750,8 @@
             }
 
             startDate.value = formatDateTimeLocal(start);
-        }
+            searchAlerts(startDate.value, endDate.value);
+        };
 
         function formatDateTimeLocal(date) {
             const year = date.getFullYear();
@@ -782,13 +769,18 @@
             return div.innerHTML;
         }
 
+        // Fetches new alerts from JSM into data/alerts.json (the first run can take a minute).
         window.refreshData = async function () {
+            const btn = document.getElementById('refreshBtn');
+            const label = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-sync-alt fa-spin me-2"></i>Fetching from JSM…';
             try {
-                const response = await fetch('/alerts/api/alerts/refresh');
+                const response = await fetch('{{ url_for("alerts.refresh_alerts") }}');
                 const data = await response.json();
 
                 if (data.success) {
-                    alert('Data refreshed successfully!');
+                    alert(data.message);
                     // Re-run current search if exists
                     const startDate = document.getElementById('startDate').value;
                     const endDate = document.getElementById('endDate').value;
@@ -800,6 +792,9 @@
                 }
             } catch (error) {
                 alert('Error refreshing data: ' + error.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = label;
             }
         };
 
@@ -859,12 +854,13 @@
     `;
         }
 
-        // Also, update your searchAlerts function to properly handle the loading state:
+        // startDate / endDate are the date pickers' local-time values.
         async function searchAlerts(startDate, endDate) {
             showLoading();
 
             try {
-                const response = await fetch(`/alerts/api/alerts?start=${startDate}&end=${endDate}`);
+                const qs = new URLSearchParams({ start: toUtc(startDate), end: toUtc(endDate) });
+                const response = await fetch(`{{ url_for("alerts.get_alerts") }}?${qs}`);
                 const data = await response.json();
 
                 if (!response.ok) {

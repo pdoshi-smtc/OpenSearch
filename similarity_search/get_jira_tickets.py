@@ -5,27 +5,30 @@ This script should be scheduled to run daily using cron or task scheduler
 """
 
 import os
+import re
 import sys
-import pandas as pd
-from datetime import datetime, timedelta
+import time
+from datetime import datetime
 import requests
 from requests.auth import HTTPBasicAuth
 import json
 import logging
 from dotenv import load_dotenv
 
-# Add parent directory to path
-sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# Repo root, so the script works from any working directory
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.append(ROOT)
 
 # Load environment variables
-load_dotenv()
+load_dotenv(os.path.join(ROOT, '.env'))
 
-# Configure logging
+# Configure logging (the folder must exist before the FileHandler opens it)
+os.makedirs(os.path.join(ROOT, 'logs'), exist_ok=True)
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
     handlers=[
-        logging.FileHandler('logs/jira_extraction.log'),
+        logging.FileHandler(os.path.join(ROOT, 'logs', 'jira_extraction.log'), encoding='utf-8'),
         logging.StreamHandler()
     ]
 )
@@ -33,20 +36,48 @@ logger = logging.getLogger(__name__)
 
 class JiraDataExtractor:
     def __init__(self):
-        self.jira_url = os.getenv('JIRA_BASE_URL')
+        self.jira_url = (os.getenv('JIRA_BASE_URL') or '').rstrip('/')
         self.api_token = os.getenv('JIRA_API_TOKEN')
         self.user_email = os.getenv('JIRA_USER_EMAIL')
-        self.output_file = os.path.join('data', 'raw/jira_tickets.json')  
-        
+        self.output_file = os.path.join(ROOT, 'data', 'raw', 'jira_tickets.json')
+
         if not self.api_token or not self.user_email:
             logger.error("JIRA credentials not found in environment variables")
             raise ValueError("Please set JIRA_API_TOKEN and JIRA_USER_EMAIL in .env file")
-    
+        self.session = requests.Session()
+        self.session.auth = HTTPBasicAuth(self.user_email, self.api_token)
+        self.session.headers.update({"Accept": "application/json"})
+
+    def _get(self, url, params=None, retries=5):
+        """GET with a timeout, retrying on 429 / 5xx (Jira Cloud rate limits)."""
+        for attempt in range(retries):
+            response = self.session.get(url, params=params, timeout=60)
+            if response.status_code != 429 and response.status_code < 500:
+                break
+            try:
+                wait = int(response.headers.get('Retry-After', ''))
+            except ValueError:
+                wait = 2 ** attempt
+            logger.warning(f"HTTP {response.status_code} from Jira; retry {attempt + 1}/{retries} in {wait}s")
+            time.sleep(wait)
+        response.raise_for_status()
+        return response.json()
+
+    def fetch_all_comments(self, key):
+        """Every comment of one issue, oldest first. The search API only returns the first page,
+        and for resolved tickets the last comment is usually how the incident was fixed."""
+        comments, start = [], 0
+        while True:
+            data = self._get(f"{self.jira_url}/rest/api/3/issue/{key}/comment",
+                             {'startAt': start, 'maxResults': 100, 'orderBy': 'created'})
+            page = data.get('comments', [])
+            comments.extend(page)
+            start += len(page)
+            if not page or start >= data.get('total', 0):
+                return comments
+
     def get_jira_issues(self, jql_query, max_tickets=500):
         """Fetch issues from JIRA using JQL with proper pagination"""
-        auth = HTTPBasicAuth(self.user_email, self.api_token)
-        headers = {"Accept": "application/json"}
-        
         all_issues = []
         fetched_ids = set()  # Track unique issue IDs to avoid duplicates
         next_page_token = None
@@ -77,10 +108,8 @@ class JiraDataExtractor:
                 logger.info(f"Requesting batch: startAt={params['startAt']}, maxResults={current_batch_size}")
             
             try:
-                response = requests.get(url, headers=headers, params=params, auth=auth)
-                response.raise_for_status()
-                data = response.json()
-                
+                data = self._get(url, params)
+
                 # Debug: Log what we got from API
                 total_in_response = data.get('total', 'not provided')
                 issues = data.get('issues', [])
@@ -131,7 +160,8 @@ class JiraDataExtractor:
                 
             except requests.exceptions.RequestException as e:
                 logger.error(f"Error fetching JIRA issues: {e}")
-                logger.error(f"Response content: {response.text if 'response' in locals() else 'No response'}")
+                body = e.response.text[:500] if getattr(e, 'response', None) is not None else 'No response'
+                logger.error(f"Response content: {body}")
                 break
         
         logger.info(f"Total unique issues fetched: {len(all_issues)}")
@@ -156,11 +186,17 @@ class JiraDataExtractor:
             # Create searchable text
             searchable_text = f"{summary} {description}".strip()
             
-            # Extract comments
+            # Extract comments (fetch the full thread when the search API truncated it)
             comments = []
-            comment_data = fields.get('comment', {})
-            if comment_data and 'comments' in comment_data:
-                for comment in comment_data.get('comments', []):
+            comment_data = fields.get('comment') or {}
+            raw_comments = comment_data.get('comments', [])
+            if comment_data.get('total', 0) > len(raw_comments):
+                try:
+                    raw_comments = self.fetch_all_comments(issue.get('key'))
+                except requests.exceptions.RequestException as e:
+                    logger.warning(f"Could not fetch all comments for {issue.get('key')}: {e}")
+            if raw_comments:
+                for comment in raw_comments:
                     comment_body = comment.get('body', '')
                     # Handle ADF format in comments
                     if isinstance(comment_body, dict):
@@ -234,8 +270,6 @@ class JiraDataExtractor:
     
     def clean_description(self, description):
         """Clean JIRA description text"""
-        import re
-
         # Handle None or empty description
         if not description:
             return ''
@@ -272,13 +306,14 @@ class JiraDataExtractor:
         # Remove {code} blocks
         description = re.sub(r'\{code.*?\}.*?\{code\}', '', description, flags=re.DOTALL)
 
-        # Remove other JIRA markup
+        # Remove other JIRA markup. Single '-' and '_' are kept: they are part of hostnames,
+        # circuit IDs and error codes (r004-dal01-ngn, SMS_MO_FAIL) that keyword search must match.
         description = re.sub(r'\{.*?\}', '', description)
-        description = re.sub(r'\[.*?\|.*?\]', '', description)
-        description = re.sub(r'h\d\.', '', description)
+        description = re.sub(r'\[([^|\]]*)\|[^\]]*\]', r'\1', description)  # [text|link] -> text
+        description = re.sub(r'(?<!\w)h[1-6]\.\s', ' ', description)        # h1. headings
         description = re.sub(r'\*+', '', description)
-        description = re.sub(r'_+', '', description)
-        description = re.sub(r'-+', '', description)
+        description = re.sub(r'-{2,}', ' ', description)                     # ---- rules
+        description = re.sub(r'_{2,}', ' ', description)
 
         # Clean whitespace
         description = ' '.join(description.split())
@@ -289,14 +324,14 @@ class JiraDataExtractor:
         """Main extraction process"""
         logger.info("Starting JIRA data extraction...")
         
-        # Define JQL query - modify based on your needs
-        # This example gets all issues updated in the last 30 days
-        project=os.getenv('PROJECT')
-        days_back = 30
-        max_tickets = 500  # Set maximum tickets to fetch
-        
+        # Global NOC incidents (excluding P5-Lowest) since 2025-11-01, newest first.
+        # Override the whole query with JIRA_JQL in .env.
+        max_tickets = int(os.getenv('JIRA_MAX_TICKETS', '20000'))
+        default_jql = ('project = "Global NOC" AND type = Incident AND priority != "P5-Lowest" '
+                       'AND created >= "2025/11/01" ORDER BY created DESC')
+
         jql_queries = [
-            f"project = {project} AND updated >= -{days_back}d ORDER BY updated DESC"
+            os.getenv('JIRA_JQL') or default_jql
             # Add more queries as needed
         ]
         
@@ -328,8 +363,13 @@ class JiraDataExtractor:
             logger.info(f"Removed {len(processed_issues) - len(unique_issues)} duplicate issues")
         
         # Save to JSON
-        with open(self.output_file, 'w', encoding='utf-8') as f:
+        # Write to a temp file and swap it in, so a reader (or a file lock / sync tool) never sees
+        # a half-written or stale-tail file.
+        os.makedirs(os.path.dirname(self.output_file), exist_ok=True)
+        tmp_file = self.output_file + '.tmp'
+        with open(tmp_file, 'w', encoding='utf-8') as f:
             json.dump(unique_issues, f, indent=2, ensure_ascii=False)
+        os.replace(tmp_file, self.output_file)
         logger.info(f"Saved {len(unique_issues)} issues to {self.output_file}")
         
         # Create status and priority distributions for metadata
@@ -349,7 +389,7 @@ class JiraDataExtractor:
             'priority_distribution': priority_dist
         }
         
-        with open(os.path.join('data', 'raw/jira_metadata.json'), 'w') as f:
+        with open(os.path.join(ROOT, 'data', 'raw', 'jira_metadata.json'), 'w') as f:
             json.dump(metadata, f, indent=2)
         
         logger.info("Extraction completed successfully")
@@ -359,10 +399,6 @@ class JiraDataExtractor:
 def main():
     """Main function"""
     try:
-        # Create data directory if it doesn't exist
-        os.makedirs('data', exist_ok=True)
-        os.makedirs('logs', exist_ok=True)
-        
         # Run extraction
         extractor = JiraDataExtractor()
         issues = extractor.extract_and_save()
