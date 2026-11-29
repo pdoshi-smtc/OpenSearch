@@ -50,7 +50,7 @@ def api_analyze():
     reload_config()  # pick up threshold edits without restarting
     result = run_analysis(
         tiny_id=tiny_id,
-        mode=data.get("mode") if data.get("mode") in ("snapshot", "manual") else "browser",
+        mode="manual" if data.get("mode") == "manual" else "browser",
         use_live_jsm=data.get("alert_source", "jsm") != "cache",
         use_ai=bool(data.get("use_ai", True)),
         jsm_ticket=(data.get("jsm_ticket") or "").strip() or None,

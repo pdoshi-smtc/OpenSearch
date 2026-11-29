@@ -1,12 +1,11 @@
 """
 Impact query: distinct ICCIDs for a VPLMN + error type in the alert time window.
 
-Two backends:
+Backend:
   * BrowserBackend  - drives the user's pre-logged-in OpenSearch Dashboards in Chrome and sends
                       the query through the Dev Tools console proxy (/api/console/proxy), exactly
                       what Dev Tools does when you press "play". No credentials are handled here:
                       the request rides on the browser's own login session.
-  * SnapshotBackend - runs the same filters over data/data.json (offline testing / demos).
 """
 import json
 import logging
@@ -16,7 +15,6 @@ import sys
 import time
 import urllib.request
 from contextlib import contextmanager
-from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional, Tuple
@@ -495,110 +493,8 @@ class BrowserBackend:
         }
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-# Snapshot backend (data/data.json export)
-# ─────────────────────────────────────────────────────────────────────────────
-_snapshot_cache: Optional[List[dict]] = None
-
-
-def _snapshot_docs() -> List[dict]:
-    global _snapshot_cache
-    if _snapshot_cache is None:
-        path = root_path("data", "data.json")
-        if not os.path.isfile(path):
-            _snapshot_cache = []
-        else:
-            with open(path, "r", encoding="utf-8", errors="ignore") as f:
-                blob = json.load(f)
-            _snapshot_cache = [
-                dict(h.get("_source", {}).get("doc", {}), _index=h.get("_index", ""))
-                for h in blob.get("hits", {}).get("hits", [])
-            ]
-    return _snapshot_cache
-
-
-def _index_match(index_name: str, patterns: str) -> bool:
-    import fnmatch
-    return any(fnmatch.fnmatch(index_name, p.strip()) for p in patterns.split(","))
-
-
-class SnapshotBackend:
-    name = "snapshot"
-
-    def impact_many(self, qs: List[ImpactQuery]) -> List[Dict[str, Any]]:
-        return [self.impact(q) for q in qs]
-
-    def active_devices(self, q: ActiveDeviceQuery, baseline: Optional[ActiveDeviceQuery] = None) -> Dict[str, Any]:
-        return compare_active(self._window(q), q, self._window(baseline) if baseline else None)
-
-    @staticmethod
-    def _window(q: ActiveDeviceQuery) -> Dict[str, Any]:
-        c = load_config()["active_device_count"]
-        key = "roaming_partner" if q.target_type == "roaming_partner" else "vplmn"
-        devices: Dict[str, Tuple[str, int]] = {}   # iccid -> (service type, events)
-        for d in _snapshot_docs():
-            if not _index_match(d.get("_index", ""), c["indices"]):
-                continue
-            if str(d.get(key, "")) != q.target_name or str(d.get("result_detail", "")) != q.result_value:
-                continue
-            if str(d.get("sim_status", "")).upper() != str(c["sim_status_value"]).upper():
-                continue
-            raw = str(d.get("Event-Timestamp") or d.get("timestamp") or "")[:19]
-            try:
-                ts = datetime.strptime(raw, "%Y-%m-%dT%H:%M:%S")
-            except ValueError:
-                continue
-            if not (q.start <= ts <= q.end) or not d.get("iccid"):
-                continue
-            st, ev = devices.get(d["iccid"], (d.get("service_type") or "(none)", 0))
-            devices[d["iccid"]] = (st, ev + 1)
-        per_type: Dict[str, List[int]] = {}
-        for st, ev in devices.values():
-            row = per_type.setdefault(st, [0, 0])
-            row[0] += 1
-            row[1] += ev
-        return window_summary([[t, n, ev] for t, (n, ev) in per_type.items()], q)
-
-    def impact(self, q: ImpactQuery) -> Dict[str, Any]:
-        key = "roaming_partner" if q.target_type == "roaming_partner" else "vplmn"
-        needle = q.target_name.lower()
-        wanted = {v.lower() for v in q.error_values}
-        iccids, events = set(), 0
-        counters = {n: Counter() for n in load_config()["opensearch"]["breakdown_fields"]}
-        doc_key = {"customers": "customer_name", "roaming_partners": "roaming_partner",
-                   "countries": "country_name", "service_types": "service_type", "mccs": "mcc"}
-        for d in _snapshot_docs():
-            if not _index_match(d.get("_index", ""), q.indices):
-                continue
-            if needle not in str(d.get(key, "")).lower():
-                continue
-            if str(d.get("result_detail", "")).lower() not in wanted:
-                continue
-            raw = str(d.get("Event-Timestamp") or d.get("timestamp") or "")[:19]
-            try:
-                ts = datetime.strptime(raw, "%Y-%m-%dT%H:%M:%S")
-            except ValueError:
-                continue
-            if not (q.start <= ts < q.end):
-                continue
-            events += 1
-            if d.get("iccid"):
-                iccids.add(d["iccid"])
-            for n, c in counters.items():
-                v = d.get(doc_key.get(n, n))
-                if v:
-                    c[v] += 1
-        return {
-            "impacted_iccids": len(iccids),
-            "count_method": "exact (local snapshot data/data.json)",
-            "matching_events": events,
-            "breakdown": {n: [list(x) for x in c.most_common(15)] for n, c in counters.items()},
-        }
-
-
-def get_backend(mode: str, wait_for_login_seconds: int = 0):
-    if mode == "snapshot":
-        return SnapshotBackend()
+def get_backend(mode: str = "browser", wait_for_login_seconds: int = 0):
+    """Live OpenSearch through NEXORA's Chrome is the only backend (the data.json snapshot was removed)."""
     return BrowserBackend(wait_for_login_seconds=wait_for_login_seconds)
 
 

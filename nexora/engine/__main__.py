@@ -1,6 +1,6 @@
 """
 CLI:  python -m nexora.engine --tiny-id 65928
-      python -m nexora.engine --tiny-id 992744 --snapshot --cache-only
+      python -m nexora.engine --tiny-id 992744 --cache-only
       python -m nexora.engine --list
 """
 import argparse
@@ -15,7 +15,6 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="nexora", description="NEXORA incident analysis")
     ap.add_argument("--tiny-id", help="JSM alert tinyId to analyse")
     ap.add_argument("--list", action="store_true", help="List recent VPLMN / partner-down alerts")
-    ap.add_argument("--snapshot", action="store_true", help="Use data/data.json instead of live OpenSearch")
     ap.add_argument("--cache-only", action="store_true", help="Use data/alerts.json instead of the JSM API")
     ap.add_argument("--no-ai", action="store_true", help="Rule-based template pick only")
     ap.add_argument("--ticket", help="JSM ticket key (e.g. GNOC-12345) to put in the template")
@@ -48,7 +47,7 @@ def main(argv=None) -> int:
 
     r = run_analysis(
         tiny_id=a.tiny_id,
-        mode="manual" if a.iccids is not None else ("snapshot" if a.snapshot else "browser"),
+        mode="manual" if a.iccids is not None else "browser",
         manual_iccids=a.iccids, duration_minutes=a.duration, manual_alert=manual_alert, country=a.country,
         use_live_jsm=not a.cache_only, use_ai=not a.no_ai, jsm_ticket=a.ticket,
         wait_for_login_seconds=a.wait_login,

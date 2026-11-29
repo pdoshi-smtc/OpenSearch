@@ -11,7 +11,7 @@ CLI:
 ```
 python -m nexora.engine --list
 python -m nexora.engine --tiny-id 65928
-python -m nexora.engine --tiny-id 65928 --snapshot --cache-only   # offline test data
+python -m nexora.engine --vplmn "Tele2 Sverige AB" --iccids 340 --duration 30   # manual mode, no OpenSearch
 
 # Manual mode: you supply the impacted device count and duration, no Chrome/OpenSearch
 python -m nexora.engine --vplmn "Tele2 Sverige AB" --start "2026-11-29 09:40" --iccids 340 --duration 45 --country Sweden
@@ -45,7 +45,7 @@ Count = distinct `doc.iccid` where VPLMN (or roaming partner) and `doc.result_de
 ## Files
 
 - `engine/alerts.py` JSM fetch, extraction, validation
-- `engine/opensearch.py` query builder, Chrome backend, snapshot backend
+- `engine/opensearch.py` query builder, Chrome backend (live OpenSearch), auto-login, active-device count
 - `engine/severity.py` thresholds
 - `engine/templates.py` template library loader
 - `engine/template_ai.py` AI pick + fill (OpenRouter), rule-based fallback

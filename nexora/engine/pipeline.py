@@ -4,7 +4,7 @@ NEXORA end-to-end flow:
   1. Fetch the JSM alert (API key)            -> alerts.get_alert
   2. Extract start time / VPLMN / error type  -> alerts.extract_alert_facts
   3. Validate                                  -> alerts.validate_alert_facts
-  4. Count impacted ICCIDs in OpenSearch       -> opensearch backend (Chrome Dev Tools proxy or snapshot)
+  4. Count impacted ICCIDs in OpenSearch       -> opensearch backend (Chrome Dev Tools proxy)
   5. Map count to severity                     -> severity.classify
   6. Recommend + fill status template          -> template_ai.recommend_template
   7. Human approval: NEXORA never publishes; the engineer reviews and posts.
@@ -61,7 +61,7 @@ def run_analysis(
     country: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
-    mode: "browser" (live OpenSearch via Chrome), "snapshot" (data/data.json) or "manual"
+    mode: "browser" (live OpenSearch via Chrome) or "manual"
     (engineer types the impacted device count and duration; no OpenSearch query is run).
     manual_alert: {"vplmn", "error_type", "start_time_utc" ("YYYY-MM-DD HH:MM"), "scope"} used when
     the JSM alert cannot be fetched.
