@@ -201,6 +201,9 @@ def _finish(result, step, facts, impact, jsm_ticket, use_ai, country) -> Dict[st
     result["thresholds"] = severity.thresholds_table()
     step("severity", "ok", f"{sev['display']} ({sev['rule']}).")
 
+    # What the knowledge base and ticket search look for: the alert as it reads in JSM.
+    kb_query = " ".join(x for x in [facts.message, facts.kind, facts.vplmn, facts.error_type, facts.scope] if x)
+
     # 6. Template -------------------------------------------------------------
     tfacts = {
         "kind": facts.kind,
@@ -219,6 +222,16 @@ def _finish(result, step, facts, impact, jsm_ticket, use_ai, country) -> Dict[st
         result["recommendation"] = None
     else:
         cands = templates.candidates(sev["severity"])
+        if cands:
+            # Order the severity-matched templates by closeness to the alert. Severity itself
+            # still comes only from the ICCID count.
+            try:
+                from similarity_search import knowledge_base
+                cands = knowledge_base.rank_candidates(cands, kb_query, sev["severity"])
+            except Exception as e:  # noqa: BLE001 - KB problems must not block the draft
+                log.warning("Template ranking failed: %s", e)
+                step("template_rank", "warn", f"Knowledge base ranking unavailable ({str(e)[:160]}); "
+                                              "templates kept in file order.")
         if not cands:
             step("template", "fail", "No status templates found. Put the template file where "
                                      "nexora_config.json -> templates.search_paths points.")
@@ -231,10 +244,43 @@ def _finish(result, step, facts, impact, jsm_ticket, use_ai, country) -> Dict[st
                  + (f" {rec['note']}" if rec.get("note") else ""))
     result["template_source"] = templates.template_source()
 
+    # Next steps from Alert_Action_Mapping (verify, impact, escalation, closure) --
+    try:
+        from similarity_search import knowledge_base
+        result["next_steps"] = knowledge_base.search_actions(kb_query, top_k=3)
+        if result["next_steps"]:
+            hit = result["next_steps"][0]
+            step("next_steps", "ok", f"Matched {hit['pattern_id']} {hit['category']}")
+        else:
+            step("next_steps", "warn", "No alert pattern in the action mapping matched this alert.")
+    except Exception as e:  # noqa: BLE001
+        log.warning("Next-step lookup failed: %s", e)
+        result["next_steps"] = []
+        step("next_steps", "warn", f"Knowledge base unavailable ({str(e)[:160]}).")
+
+    # Similar past GNOC tickets --------------------------------------------------
+    try:
+        from similarity_search.routes import get_rag_engine
+        result["similar_tickets"] = get_rag_engine().search_similar_tickets_advanced(
+            kb_query, top_k=5, search_type="fusion", max_days_back=400)["results"]
+        sim = result["similar_tickets"]
+        step("similar_tickets", "ok" if sim else "warn",
+             f"{len(sim)} similar GNOC tickets, closest {sim[0]['issue_key']}." if sim
+             else "No similar GNOC tickets in the past year.")
+    except Exception as e:  # noqa: BLE001
+        log.warning("Similar-ticket search failed: %s", e)
+        result["similar_tickets"] = []
+        step("similar_tickets", "warn", f"Similar-ticket search unavailable ({str(e)[:160]}).")
+
     # 7. Approval gate --------------------------------------------------------
     step("approval", "pending", "Draft only. A GNOC engineer must review and publish it on Statuspage.")
     result["ok"] = True
     return result
+
+
+NEXT_STEP_FIELDS = [("Verify & diagnose", "verify_diagnose"), ("Assess impact", "assess_impact"),
+                    ("Internal escalation", "internal_escalation"),
+                    ("External escalation", "external_escalation"), ("Closure", "closure_criteria")]
 
 
 def to_markdown(r: Dict[str, Any]) -> str:
@@ -270,6 +316,25 @@ def to_markdown(r: Dict[str, Any]) -> str:
                   f"_{rec['reason']}_", "", f"**{rec['title']}**", "", rec["body"]]
         if rec.get("unfilled_placeholders"):
             lines += ["", "Fill before publishing: " + ", ".join(rec["unfilled_placeholders"])]
+    ns = r.get("next_steps") or []
+    if ns:
+        top = ns[0]
+        lines += ["", f"## Next steps ({top.get('pattern_id')} · {top.get('category')})",
+                  f"_Matched pattern: {top.get('pattern', '')[:160]}_"]
+        for label, k in NEXT_STEP_FIELDS:
+            if top.get(k):
+                lines += ["", f"**{label}**", top[k]]
+        if len(ns) > 1:
+            lines += ["", "Other close patterns: "
+                      + ", ".join(f"{h.get('pattern_id')} ({h.get('category')})" for h in ns[1:])]
+    sim = r.get("similar_tickets") or []
+    if sim:
+        lines += ["", "## Similar past GNOC tickets"]
+        for t in sim:
+            key = f"[{t['issue_key']}]({t['url']})" if t.get("url") else t.get("issue_key", "")
+            lines.append(f"- {key} ({t.get('status', '')}, {t.get('days_ago', '?')} days ago): {t.get('summary', '')[:140]}")
+            if t.get("last_comment"):
+                lines.append(f"  - Last comment: {t['last_comment'][:300]}")
     if r.get("error"):
         lines += ["", f"**Stopped:** {r['error']}"]
     return "\n".join(lines)

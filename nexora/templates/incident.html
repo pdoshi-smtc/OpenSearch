@@ -23,6 +23,11 @@
   .nxi textarea { font-family: inherit; font-size: .9rem; }
   .nxi pre { background: #0f172a; color: #e2e8f0; padding: .75rem; border-radius: 8px; font-size: .75rem; max-height: 320px; overflow: auto; }
   .nxi .muted { color: #64748b; font-size: .85rem; }
+  .nxi .ns-block { margin-bottom: .6rem; }
+  .nxi .ns-block h6 { font-size: .8rem; text-transform: uppercase; letter-spacing: .03em; color: #475569; margin: 0 0 .15rem; }
+  .nxi .ns-text { white-space: pre-line; font-size: .88rem; }
+  .nxi .sim-row { padding: .45rem 0; border-bottom: 1px dashed #e2e8f0; font-size: .88rem; }
+  .nxi .sim-row:last-child { border-bottom: 0; }
 </style>
 {% endblock %}
 
@@ -109,6 +114,10 @@
         <div class="card-header">2. Analysis</div>
         <div class="card-body" id="analysis"><div class="muted">Pick an alert to start.</div></div>
       </div>
+      <div class="card d-none" id="kbCard">
+        <div class="card-header">Next steps &amp; similar tickets</div>
+        <div class="card-body" id="kbBody"></div>
+      </div>
       <div class="card d-none" id="draftCard">
         <div class="card-header d-flex justify-content-between">
           <span>3. Status page draft (review before publishing)</span>
@@ -181,6 +190,7 @@
     const q = r.query ? `<details class="mt-2"><summary class="muted">Dev Tools query</summary><pre>${esc(r.query.devtools)}</pre></details>` : "";
     const err = r.error ? `<div class="alert alert-${r.needs_login ? "warning" : "danger"} mt-2 mb-0">${esc(r.error)}</div>` : "";
     $("analysis").innerHTML = head + steps + impact + q + err;
+    renderKb(r);
 
     const rec = r.recommendation;
     $("draftCard").classList.toggle("d-none", !rec);
@@ -193,6 +203,37 @@
     }
   }
 
+  const NEXT_STEP_FIELDS = [["Verify & diagnose", "verify_diagnose"], ["Assess impact", "assess_impact"],
+    ["Internal escalation", "internal_escalation"], ["External escalation", "external_escalation"],
+    ["Closure", "closure_criteria"]];
+  const safeUrl = (u) => /^https?:\/\//i.test(u || "") ? u : "";
+
+  function renderKb(r) {
+    const ns = r.next_steps || [], sim = r.similar_tickets || [];
+    $("kbCard").classList.toggle("d-none", !ns.length && !sim.length);
+    let html = "";
+    if (ns.length) {
+      const top = ns[0];
+      html += `<div class="mb-2"><b>${esc(top.pattern_id)}</b> · ${esc(top.category)}
+        <div class="muted">Matched pattern: ${esc((top.pattern || "").slice(0, 200))}</div></div>`;
+      html += NEXT_STEP_FIELDS.filter(([, k]) => top[k]).map(([label, k]) =>
+        `<div class="ns-block"><h6>${esc(label)}</h6><div class="ns-text">${esc(top[k])}</div></div>`).join("");
+      if (ns.length > 1) html += `<div class="muted mb-3">Other close patterns: ${ns.slice(1).map(h =>
+        `${esc(h.pattern_id)} (${esc(h.category)})`).join(", ")}</div>`;
+    }
+    if (sim.length) {
+      html += `<h6 class="mt-2">Similar past GNOC tickets</h6>` + sim.map(t => {
+        const url = safeUrl(t.url);
+        const key = url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(t.issue_key)}</a>` : esc(t.issue_key);
+        const last = (t.last_comment || "").slice(0, 300);
+        return `<div class="sim-row"><b>${key}</b> · ${esc(t.status)} · ${t.days_ago != null ? esc(t.days_ago) + " days ago" : ""}
+          <div>${esc((t.summary || "").slice(0, 200))}</div>
+          ${last ? `<div class="muted">Last comment: ${esc(last)}${t.last_comment.length > 300 ? "…" : ""}</div>` : ""}</div>`;
+      }).join("");
+    }
+    $("kbBody").innerHTML = html;
+  }
+
   async function analyze() {
     const id = $("tinyId").value.trim();
     if (!id && !($("alertSource").value === "manual" && $("mVplmn").value.trim())) return;
@@ -201,6 +242,7 @@
     }
     $("analysis").innerHTML = `<div class="muted">Analysing ${esc(id || $("mVplmn").value)}… (this can take up to a minute)</div>`;
     $("draftCard").classList.add("d-none");
+    $("kbCard").classList.add("d-none");
     try {
       const r = await fetch("/nexora/api/analyze", { method: "POST", headers: {"Content-Type": "application/json"},
         body: JSON.stringify({ tiny_id: id, mode: $("mode").value, alert_source: $("alertSource").value,

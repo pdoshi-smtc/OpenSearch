@@ -94,7 +94,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "")
-OPENROUTER_MODEL   = "liquid/lfm-2.5-1.2b-thinking:free"  # free model
+OPENROUTER_MODEL   = "liquid/lfm-2.5-1.2b-thinking:free" 
 
 NEXORA_SYSTEM = """You are Nexora, an advanced GNOC (Global Network Operations Center) AI assistant built on the TINA platform.
 
@@ -861,7 +861,7 @@ def run_validation_checks(
             "id": "jira_similarity",
             "label": "Nexora — Jira similarity",
             "status": "ok",
-            "detail": "Semantic search over indexed Jira tickets for comparable fixes.",
+            "detail": "Meaning + keyword (Qdrant) search over indexed Jira tickets for comparable fixes.",
         },
     ]
     return checks
@@ -875,17 +875,21 @@ def _format_similar_results(raw: Any, limit: int = 5) -> List[Dict[str, Any]]:
     for r in rows[:limit]:
         if not isinstance(r, dict):
             continue
-        desc = (r.get("description") or "")[:420]
+        # The last comment is usually how the ticket was fixed; fall back to the description.
+        last = (r.get("last_comment") or "").strip()
+        snippet = (last or r.get("description") or "")[:420]
         out.append(
             {
                 "issue_key": r.get("issue_key") or r.get("key") or "—",
                 "summary": (r.get("summary") or "")[:280],
                 "status": r.get("status") or "",
+                "url": r.get("url") or "",
                 "match_score": r.get("combined_score")
                 or r.get("match_score")
                 or r.get("similarity_score")
                 or "",
-                "resolution_snippet": desc,
+                "resolution_snippet": snippet,
+                "snippet_source": "last comment" if last else "description",
             }
         )
     return out
@@ -893,18 +897,16 @@ def _format_similar_results(raw: Any, limit: int = 5) -> List[Dict[str, Any]]:
 
 def rag_search(query: str, top_k: int = 6) -> Tuple[List[Dict[str, Any]], Optional[str]]:
     try:
-        from similarity_search.routes import rag_engine
+        from similarity_search.routes import get_rag_engine
+        rag_engine = get_rag_engine()  # lazy: opens Qdrant on first use
     except Exception as e:
-        return [], str(e)
-
-    if not rag_engine:
-        return [], "Similarity engine not initialized"
+        return [], f"Similarity engine not available: {e}"
 
     try:
         data = rag_engine.search_similar_tickets_advanced(
             query=query,
             top_k=top_k,
-            search_type="semantic",
+            search_type="fusion",
             status_filter=None,
             date_weight=0.35,
             similarity_weight=0.65,

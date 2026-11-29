@@ -809,8 +809,12 @@
         }
         el.similar.innerHTML = rows.map(function (r) {
             const sn = (r.resolution_snippet || "").slice(0, 220);
-            const snBlock = sn ? "<br><span class='text-info' style='font-size:0.78rem'>Past ticket context: " + esc(sn) + (r.resolution_snippet && r.resolution_snippet.length > 220 ? "…" : "") + "</span>" : "";
-            return "<div class='nx-sim-row'><strong>" + esc(String(r.issue_key)) + "</strong> · score " + esc(String(r.match_score)) +
+            const snLabel = r.snippet_source === "last comment" ? "Last comment: " : "Past ticket context: ";
+            const snBlock = sn ? "<br><span class='text-info' style='font-size:0.78rem'>" + snLabel + esc(sn) + (r.resolution_snippet && r.resolution_snippet.length > 220 ? "…" : "") + "</span>" : "";
+            const keyHtml = /^https?:\/\//i.test(r.url || "")
+                ? "<a href='" + esc(r.url).replace(/'/g, "&#39;").replace(/"/g, "&quot;") + "' target='_blank' rel='noopener'>" + esc(String(r.issue_key)) + "</a>"
+                : esc(String(r.issue_key));
+            return "<div class='nx-sim-row'><strong>" + keyHtml + "</strong> · score " + esc(String(r.match_score)) +
                 "<br><span class='text-secondary'>" + esc((r.summary || "").slice(0, 200)) + "</span>" + snBlock + "</div>";
         }).join("");
     }
