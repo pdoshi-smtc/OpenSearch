@@ -154,6 +154,37 @@ _FETCH_JS = """
 """
 
 
+# Fills the OpenSearch Dashboards basic-auth login form and presses "Log in". The inputs are React
+# controlled, so the value is set through the native setter and an input event is fired.
+_LOGIN_JS = """
+(() => {
+  const user = document.querySelector('[data-test-subj="user-name"]');
+  const pass = document.querySelector('[data-test-subj="password"]');
+  const btn = document.querySelector('[data-test-subj="submit"]');
+  if (!user || !pass || !btn) return 'no-form';
+  const set = (el, v) => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, v);
+    el.dispatchEvent(new Event('input', {bubbles: true}));
+    el.dispatchEvent(new Event('change', {bubbles: true}));
+  };
+  set(user, %(user)s);
+  set(pass, %(password)s);
+  btn.click();
+  return 'submitted';
+})()
+"""
+
+
+def _login_credentials() -> Tuple[str, str]:
+    """OPENSEARCH_USERNAME / OPENSEARCH_PASSWORD from .env (both empty = log in by hand)."""
+    try:
+        from dotenv import load_dotenv
+        load_dotenv(root_path(".env"))
+    except ImportError:
+        pass
+    return os.getenv("OPENSEARCH_USERNAME", "").strip(), os.getenv("OPENSEARCH_PASSWORD", "")
+
+
 class _CDPTab:
     """Minimal Chrome DevTools Protocol client for one tab (Runtime.evaluate / Page.navigate)."""
 
@@ -228,6 +259,7 @@ class BrowserBackend:
         load_deadline = time.time() + 25          # always allow the page time to load
         deadline = time.time() + max(self.wait_for_login, 0)
         reloaded = False
+        auto_login_tried = False
         while True:
             st = self._page_state(tab)
             url, text = st.get("url", ""), st.get("text", "")
@@ -249,6 +281,29 @@ class BrowserBackend:
             loaded = st.get("ready") == "complete"
             if url.startswith(self.base) and loaded and "login" not in url.lower():
                 return
+            on_login_page = loaded and "/app/login" in url
+            if on_login_page and not auto_login_tried:
+                user, password = _login_credentials()
+                if user and password:
+                    # One attempt only, so a wrong password cannot lock the account.
+                    auto_login_tried = True
+                    outcome = tab.evaluate(_LOGIN_JS % {"user": json.dumps(user), "password": json.dumps(password)})
+                    log.info("OpenSearch auto-login as %s: %s", user, outcome)
+                    if outcome == "submitted":
+                        for _ in range(20):   # wait for the redirect away from the login page
+                            time.sleep(1)
+                            if "/app/login" not in self._page_state(tab).get("url", ""):
+                                break
+                        else:
+                            raise NotLoggedInError(
+                                f"Automatic OpenSearch login as '{user}' failed (still on the login page). "
+                                "Check OPENSEARCH_USERNAME / OPENSEARCH_PASSWORD in .env.")
+                        tab.call("Page.navigate", {"url": self.console_url})
+                        time.sleep(4)
+                        continue
+            elif on_login_page and auto_login_tried:
+                raise NotLoggedInError("Automatic OpenSearch login did not stick (back on the login page). "
+                                       "Check OPENSEARCH_USERNAME / OPENSEARCH_PASSWORD in .env.")
             if not loaded and time.time() < load_deadline:
                 time.sleep(1)
                 continue
