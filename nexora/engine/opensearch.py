@@ -154,23 +154,21 @@ _FETCH_JS = """
 """
 
 
-# Fills the OpenSearch Dashboards basic-auth login form and presses "Log in". The inputs are React
-# controlled, so the value is set through the native setter and an input event is fired.
+# Logs in the way the Dashboards login form does: POST <base>/auth/login from inside the page, so
+# the session cookie lands in this Chrome profile. Returns the HTTP status (200 = logged in).
 _LOGIN_JS = """
-(() => {
-  const user = document.querySelector('[data-test-subj="user-name"]');
-  const pass = document.querySelector('[data-test-subj="password"]');
-  const btn = document.querySelector('[data-test-subj="submit"]');
-  if (!user || !pass || !btn) return 'no-form';
-  const set = (el, v) => {
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, v);
-    el.dispatchEvent(new Event('input', {bubbles: true}));
-    el.dispatchEvent(new Event('change', {bubbles: true}));
-  };
-  set(user, %(user)s);
-  set(pass, %(password)s);
-  btn.click();
-  return 'submitted';
+(async () => {
+  try {
+    const r = await fetch(%(url)s, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {'Content-Type': 'application/json', 'osd-xsrf': 'true'},
+      body: JSON.stringify({username: %(user)s, password: %(password)s}),
+    });
+    return r.status;
+  } catch (e) {
+    return 0;
+  }
 })()
 """
 
@@ -287,20 +285,19 @@ class BrowserBackend:
                 if user and password:
                     # One attempt only, so a wrong password cannot lock the account.
                     auto_login_tried = True
-                    outcome = tab.evaluate(_LOGIN_JS % {"user": json.dumps(user), "password": json.dumps(password)})
-                    log.info("OpenSearch auto-login as %s: %s", user, outcome)
-                    if outcome == "submitted":
-                        for _ in range(20):   # wait for the redirect away from the login page
-                            time.sleep(1)
-                            if "/app/login" not in self._page_state(tab).get("url", ""):
-                                break
-                        else:
-                            raise NotLoggedInError(
-                                f"Automatic OpenSearch login as '{user}' failed (still on the login page). "
-                                "Check OPENSEARCH_USERNAME / OPENSEARCH_PASSWORD in .env.")
-                        tab.call("Page.navigate", {"url": self.console_url})
-                        time.sleep(4)
-                        continue
+                    status = tab.evaluate(_LOGIN_JS % {
+                        "url": json.dumps(f"{self.base_path}/auth/login"),
+                        "user": json.dumps(user), "password": json.dumps(password)})
+                    log.info("OpenSearch auto-login as %s: HTTP %s", user, status)
+                    if status != 200:
+                        why = ("wrong username or password" if status == 401
+                               else "request failed, check the VPN" if not status else f"HTTP {status}")
+                        raise NotLoggedInError(
+                            f"Automatic OpenSearch login as '{user}' failed ({why}). "
+                            "Check OPENSEARCH_USERNAME / OPENSEARCH_PASSWORD in .env.")
+                    tab.call("Page.navigate", {"url": self.console_url})
+                    time.sleep(4)
+                    continue
             elif on_login_page and auto_login_tried:
                 raise NotLoggedInError("Automatic OpenSearch login did not stick (back on the login page). "
                                        "Check OPENSEARCH_USERNAME / OPENSEARCH_PASSWORD in .env.")
