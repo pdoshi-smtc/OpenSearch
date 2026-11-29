@@ -189,7 +189,17 @@
     }
     const q = r.query ? `<details class="mt-2"><summary class="muted">Dev Tools query</summary><pre>${esc(r.query.devtools)}</pre></details>` : "";
     const err = r.error ? `<div class="alert alert-${r.needs_login ? "warning" : "danger"} mt-2 mb-0">${esc(r.error)}</div>` : "";
-    $("analysis").innerHTML = head + steps + impact + q + err;
+    const ad = r.active_devices;
+    const adHtml = ad ? `<div class="mt-3 p-2 rounded" style="background:#f8fafc">
+        <div><b>Impacted devices for the ticket: <span class="big" style="font-size:1.4rem">${esc(ad.total_devices)}</span></b>
+          ${ad.severity ? ` · check: <b class="sev-${esc(ad.severity.severity || "none")}">${esc(ad.severity.display)}</b>` : ""}</div>
+        <div class="muted">ACTIVE SIMs with ${esc(ad.result_value)}, ${esc(ad.window_utc[0])} → ${esc(ad.window_utc[1])} UTC (alert start − 10 min to now)</div>
+        <table class="table table-sm mb-1 mt-1"><thead><tr><th>Service type</th><th>Unique devices</th><th>Events</th></tr></thead><tbody>
+          ${ad.by_service_type.length ? ad.by_service_type.map(([t, n, ev]) => `<tr><td>${esc(t)}</td><td>${esc(n)}</td><td>${esc(ev)}</td></tr>`).join("") : `<tr><td colspan="3" class="muted">No active devices with this error in the window.</td></tr>`}
+        </tbody></table>
+        <details><summary class="muted">Active-device Dev Tools query</summary><pre>${esc(ad.devtools)}</pre></details>
+      </div>` : "";
+    $("analysis").innerHTML = head + steps + impact + adHtml + q + err;
     renderKb(r);
 
     const rec = r.recommendation;

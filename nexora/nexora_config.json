@@ -37,6 +37,22 @@
     "exact_count_max_pages": 30
   },
 
+  "active_device_count": {
+    "_comment": "Second query: unique ACTIVE devices with the alert's error on the alert's VPLMN, from minutes_before_alert before the alert start until now, split by service type. Used to check the severity and as the impacted device count for the JSM ticket. result_values maps the alert's error type to the exact doc.result_detail.keyword value.",
+    "indices": "radius-mvno-eu-*,hlr-hpe-notif-diameter-*,hlr-hpe-notif-sigtran-*,ussd-mvno-eu-*,vssf-edr-mvno-eu-*,sms-mvno-eu-cdrs-*,mss-mvno-eu-cdrs-*,radius-mvno-us-event-*,vssf-edr-mvno-us-*",
+    "minutes_before_alert": 10,
+    "sim_status_field": "doc.sim_status",
+    "sim_status_value": "ACTIVE",
+    "vplmn_field": "doc.vplmn.keyword",
+    "roaming_partner_field": "doc.roaming_partner.keyword",
+    "result_field": "doc.result_detail.keyword",
+    "service_type_field": "doc.service_type.keyword",
+    "result_values": {
+      "lost-service": "Lost-Service",
+      "system failure / unable to comply": "System failure / Unable to comply"
+    }
+  },
+
   "chrome": {
     "_comment": "NEXORA uses its own Chrome profile so your normal Chrome is untouched. Log in to OpenSearch once in the window it opens; the login is kept.",
     "executable": "C:/Program Files/Google/Chrome/Application/chrome.exe",
@@ -71,7 +87,7 @@
   "ai": {
     "_comment": "Template pick via OpenRouter (uses OPENROUTER_API_KEY from .env). Models are tried in order. OpenRouter currently has no free Gemini model, so Google's free Gemma models are tried first, then another free model; swap in any OpenRouter model id.",
     "base_url": "https://openrouter.ai/api/v1",
-    "models": ["google/gemma-4-31b-it:free", "google/gemma-4-26b-a4b-it:free", "nvidia/nemotron-3.5-super-vl:free"],
+    "models": ["nvidia/nemotron-3.5-super-vl:free"],
     "timeout_seconds": 60
   }
 }

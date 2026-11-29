@@ -96,6 +96,70 @@ def devtools_text(q: ImpactQuery) -> str:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
+# Active-device count (GNOC "impacted device count" query)
+# ─────────────────────────────────────────────────────────────────────────────
+@dataclass
+class ActiveDeviceQuery:
+    target_type: str          # "vplmn" | "roaming_partner"
+    target_name: str
+    result_value: str         # exact doc.result_detail.keyword, e.g. "Lost-Service"
+    start: datetime           # naive UTC: alert start - minutes_before_alert
+    end: datetime             # naive UTC: now
+
+
+def active_result_value(error_type: str) -> str:
+    """Alert error type -> the exact result_detail value ("Lost-Service", "System failure / Unable to comply")."""
+    values = load_config()["active_device_count"]["result_values"]
+    e = (error_type or "").strip().lower()
+    for k, v in values.items():
+        if k.lower() == e:
+            return v
+    if "lost" in e:
+        return values.get("lost-service", "Lost-Service")
+    if "system failure" in e or "unable to comply" in e:
+        return values.get("system failure / unable to comply", "System failure / Unable to comply")
+    return error_type
+
+
+def build_active_body(q: ActiveDeviceQuery) -> Dict[str, Any]:
+    c = load_config()["active_device_count"]
+    target_field = c["roaming_partner_field"] if q.target_type == "roaming_partner" else c["vplmn_field"]
+    unique = {"cardinality": {"field": load_config()["opensearch"]["iccid_field"], "precision_threshold": 40000}}
+    return {
+        "size": 0,
+        "track_total_hits": False,
+        "query": {"bool": {"filter": [
+            {"match_phrase": {c["sim_status_field"]: c["sim_status_value"]}},
+            {"match_phrase": {target_field: q.target_name}},
+            {"match_phrase": {c["result_field"]: q.result_value}},
+            {"range": {load_config()["opensearch"]["timestamp_field"]: {"gte": _fmt(q.start), "lte": _fmt(q.end)}}},
+        ]}},
+        "aggs": {
+            "by_service_type": {
+                "terms": {"field": c["service_type_field"], "size": 100},
+                "aggs": {"unique_device_count": unique},
+            },
+            # One device can only be counted once overall, even if it shows up under two service types.
+            "total_unique_devices": unique,
+        },
+    }
+
+
+def active_devtools_text(q: ActiveDeviceQuery) -> str:
+    return f"GET {load_config()['active_device_count']['indices']}/_search\n" + json.dumps(build_active_body(q), indent=2)
+
+
+def _active_result(by_type: List[List[Any]], total: int, q: ActiveDeviceQuery) -> Dict[str, Any]:
+    return {
+        "total_devices": total,
+        "by_service_type": by_type,            # [[service_type, unique_devices, events], ...]
+        "result_value": q.result_value,
+        "window_utc": [q.start.strftime("%Y-%m-%d %H:%M"), q.end.strftime("%Y-%m-%d %H:%M")],
+        "devtools": active_devtools_text(q),
+    }
+
+
+# ─────────────────────────────────────────────────────────────────────────────
 # Browser backend (Chrome DevTools Protocol)
 # ─────────────────────────────────────────────────────────────────────────────
 def _cdp_alive(port: int) -> bool:
@@ -350,6 +414,15 @@ class BrowserBackend:
         with self.session() as send:
             return [self._impact(send, q) for q in qs]
 
+    def active_devices(self, q: ActiveDeviceQuery) -> Dict[str, Any]:
+        with self.session() as send:
+            res = send(load_config()["active_device_count"]["indices"], build_active_body(q))
+        aggs = res.get("aggregations", {})
+        by_type = [[b["key"], int(b.get("unique_device_count", {}).get("value", 0)), b.get("doc_count", 0)]
+                   for b in aggs.get("by_service_type", {}).get("buckets", [])]
+        by_type.sort(key=lambda x: -x[1])
+        return _active_result(by_type, int(aggs.get("total_unique_devices", {}).get("value", 0)), q)
+
     def _impact(self, send, q: ImpactQuery) -> Dict[str, Any]:
         summary = send(q.indices, build_summary_body(q))
         aggs = summary.get("aggregations", {})
@@ -415,6 +488,33 @@ class SnapshotBackend:
 
     def impact_many(self, qs: List[ImpactQuery]) -> List[Dict[str, Any]]:
         return [self.impact(q) for q in qs]
+
+    def active_devices(self, q: ActiveDeviceQuery) -> Dict[str, Any]:
+        c = load_config()["active_device_count"]
+        key = "roaming_partner" if q.target_type == "roaming_partner" else "vplmn"
+        per_type: Dict[str, set] = {}
+        events: Counter = Counter()
+        everyone = set()
+        for d in _snapshot_docs():
+            if not _index_match(d.get("_index", ""), c["indices"]):
+                continue
+            if str(d.get(key, "")) != q.target_name or str(d.get("result_detail", "")) != q.result_value:
+                continue
+            if str(d.get("sim_status", "")).upper() != str(c["sim_status_value"]).upper():
+                continue
+            raw = str(d.get("Event-Timestamp") or d.get("timestamp") or "")[:19]
+            try:
+                ts = datetime.strptime(raw, "%Y-%m-%dT%H:%M:%S")
+            except ValueError:
+                continue
+            if not (q.start <= ts <= q.end) or not d.get("iccid"):
+                continue
+            st = d.get("service_type") or "(none)"
+            per_type.setdefault(st, set()).add(d["iccid"])
+            events[st] += 1
+            everyone.add(d["iccid"])
+        by_type = sorted(([k, len(v), events[k]] for k, v in per_type.items()), key=lambda x: -x[1])
+        return _active_result(by_type, len(everyone), q)
 
     def impact(self, q: ImpactQuery) -> Dict[str, Any]:
         key = "roaming_partner" if q.target_type == "roaming_partner" else "vplmn"

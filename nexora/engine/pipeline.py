@@ -16,8 +16,8 @@ from typing import Any, Dict, Optional
 
 from . import alerts as alerts_mod
 from . import severity, template_ai, templates
-from .opensearch import (ImpactQuery, NotLoggedInError, OpenSearchError, devtools_text, get_backend,
-                         window_for)
+from .opensearch import (ActiveDeviceQuery, ImpactQuery, NotLoggedInError, OpenSearchError,
+                         active_result_value, devtools_text, get_backend, window_for)
 from .settings import load_config
 
 log = logging.getLogger("nexora.pipeline")
@@ -167,7 +167,30 @@ def run_analysis(
     step("opensearch", "ok",
          f"{impact['impacted_iccids']} impacted ICCIDs ({impact['count_method']}) from "
          f"{impact['matching_events']} events via {backend.name}.")
+    _active_devices(result, step, backend, facts, start_dt)
     return _finish(result, step, facts, impact, jsm_ticket, use_ai, country)
+
+
+def _active_devices(result, step, backend, facts, start_dt: datetime) -> None:
+    """GNOC impacted-device count: ACTIVE SIMs with the alert's error on the VPLMN, from
+    minutes_before_alert before the alert start until now. Failures only add a warning."""
+    cfg = load_config()["active_device_count"]
+    aq = ActiveDeviceQuery(
+        target_type=facts.target_type, target_name=facts.vplmn,
+        result_value=active_result_value(facts.error_type),
+        start=start_dt.replace(tzinfo=None) - timedelta(minutes=int(cfg.get("minutes_before_alert", 10))),
+        end=datetime.now(timezone.utc).replace(tzinfo=None, microsecond=0),
+    )
+    try:
+        active = backend.active_devices(aq)
+    except OpenSearchError as e:
+        step("active_devices", "warn", f"Active-device count failed: {str(e)[:200]}")
+        return
+    result["active_devices"] = active
+    types = ", ".join(f"{t} {n}" for t, n, _ in active["by_service_type"][:6]) or "none"
+    step("active_devices", "ok",
+         f"{active['total_devices']} ACTIVE devices with {aq.result_value} on {facts.vplmn} "
+         f"from {active['window_utc'][0]} to {active['window_utc'][1]} UTC ({types}).")
 
 
 def _fmt_duration(minutes: int) -> str:
@@ -200,6 +223,16 @@ def _finish(result, step, facts, impact, jsm_ticket, use_ai, country) -> Dict[st
     result["severity"] = sev
     result["thresholds"] = severity.thresholds_table()
     step("severity", "ok", f"{sev['display']} ({sev['rule']}).")
+
+    # Cross-check the severity with the active-device count (alert start - 10 min .. now).
+    active = result.get("active_devices")
+    if active is not None:
+        check = severity.classify(active["total_devices"])
+        active["severity"] = check
+        same = check["severity"] == sev["severity"]
+        step("severity_check", "ok" if same else "warn",
+             f"Active-device count {active['total_devices']} gives {check['display']}: "
+             + ("matches." if same else f"differs from {sev['display']}. Review before publishing."))
 
     # What the knowledge base and ticket search look for: the alert as it reads in JSM.
     kb_query = " ".join(x for x in [facts.message, facts.kind, facts.vplmn, facts.error_type, facts.scope] if x)
@@ -308,8 +341,17 @@ def to_markdown(r: Dict[str, Any]) -> str:
         for k, v in im.get("breakdown", {}).items():
             if v:
                 lines.append(f"- Top {k.replace('_', ' ')}: " + ", ".join(f"{n} ({c})" for n, c in v[:5]))
+    ad = r.get("active_devices")
+    if ad:
+        lines += ["", f"## Impacted devices for the ticket: **{ad['total_devices']}**",
+                  f"ACTIVE SIMs with {ad['result_value']}, {ad['window_utc'][0]} to {ad['window_utc'][1]} UTC "
+                  "(alert start - 10 min to now).", "",
+                  "| Service type | Unique devices | Events |", "|---|---|---|"]
+        lines += [f"| {t} | {n} | {ev} |" for t, n, ev in ad["by_service_type"]] or ["| (none) | 0 | 0 |"]
     if r.get("severity"):
         lines += ["", f"## Severity: **{r['severity']['display']}**"]
+        if ad and ad.get("severity"):
+            lines.append(f"Active-device check: {ad['severity']['display']}")
     rec = r.get("recommendation")
     if rec:
         lines += ["", f"## Recommended template {rec['template_id']} ({rec['family']})",
