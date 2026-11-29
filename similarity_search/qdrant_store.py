@@ -96,9 +96,32 @@ class QdrantStore:
                 pass
 
     def recreate_collection(self, name: str, **kw) -> None:
+        """Empty a collection (or create it). Points are deleted rather than the collection being
+        dropped: on Windows, embedded mode leaves a dropped collection's folder behind, and the
+        old points come back when the same name is created again."""
+        from qdrant_client import models
+
         if self.client.collection_exists(name):
-            self.client.delete_collection(name)
+            info = self.client.get_collection(name)
+            vectors = info.config.params.vectors
+            size = vectors[DENSE].size if isinstance(vectors, dict) and DENSE in vectors else None
+            if size == self.dense_dim:
+                with self._lock:
+                    self.client.delete(name, points_selector=models.FilterSelector(filter=models.Filter()))
+            else:  # embedding model changed: the vector size differs, so the schema must change
+                log.warning("Dropping %s: dense size %s -> %s", name, size, self.dense_dim)
+                self.client.delete_collection(name)
         self.ensure_collection(name, **kw)
+
+    def delete_keys(self, name: str, keys: Iterable[str]) -> int:
+        """Delete points by their string key (e.g. tickets no longer in the export)."""
+        from qdrant_client import models
+
+        ids = [point_id(k) for k in keys]
+        for i in range(0, len(ids), 1000):
+            with self._lock:
+                self.client.delete(name, points_selector=models.PointIdsList(points=ids[i:i + 1000]))
+        return len(ids)
 
     def count(self, name: str) -> int:
         if not self.client.collection_exists(name):

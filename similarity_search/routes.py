@@ -162,20 +162,27 @@ class EnhancedJiraRAG:
                         for p in self.store.scroll_payloads(COLLECTION, ["key", "updated"])}
 
         items, skipped_same, skipped_routine = [], 0, 0
+        current = set()  # keys that belong in the index after this run
         for t in tickets:
             item = ticket_to_item(t)
             if item is None:
                 skipped_routine += 1
                 continue
+            current.add(item["key"])
             if existing.get(item["key"]) == item["payload"]["updated"]:
                 skipped_same += 1
                 continue
             items.append(item)  # new ticket, or changed since last index (upsert overwrites)
 
         indexed = self.store.upsert(COLLECTION, items) if items else 0
+        # Tickets no longer in the export (JQL changed, ticket moved, now skipped as routine)
+        # are removed, so search only returns what the current query covers.
+        stale = [k for k in existing if k and k not in current]
+        removed = self.store.delete_keys(COLLECTION, stale) if stale else 0
         result = {
             'status': 'success',
             'new_indexed': indexed,
+            'removed_stale': removed,
             'skipped_duplicates': skipped_same,
             'skipped_routine': skipped_routine,
             'total_in_db': self.store.count(COLLECTION),
