@@ -10,10 +10,12 @@ import os
 from flask import Flask, render_template
 
 from alerts.routes import alerts_bp
+from know_your_customers.routes import kyc_bp
 from nexora.routes import nexora_bp
 import nexora.incident_routes  # noqa: F401  (registers /nexora/incident + /nexora/api/*)
 from pcap_analysis.routes import pcap_analysis_bp
 from similarity_search.routes import similarity_bp
+from terminologies.routes import terms_bp
 
 
 def create_app() -> Flask:
@@ -32,6 +34,8 @@ def create_app() -> Flask:
     app.register_blueprint(similarity_bp, url_prefix="/similarity_search")
     app.register_blueprint(alerts_bp, url_prefix="/alerts")
     app.register_blueprint(nexora_bp, url_prefix="/nexora")
+    app.register_blueprint(kyc_bp, url_prefix="/kyc")
+    app.register_blueprint(terms_bp, url_prefix="/terminologies")
 
     return app
 
