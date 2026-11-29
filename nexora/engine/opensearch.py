@@ -145,8 +145,6 @@ def build_active_body(q: ActiveDeviceQuery) -> Dict[str, Any]:
                 "terms": {"field": c["service_type_field"], "size": 100},
                 "aggs": {"unique_device_count": unique},
             },
-            # One device can only be counted once overall, even if it shows up under two service types.
-            "total_unique_devices": unique,
         },
     }
 
@@ -155,10 +153,11 @@ def active_devtools_text(q: ActiveDeviceQuery) -> str:
     return f"GET {load_config()['active_device_count']['indices']}/_search\n" + json.dumps(build_active_body(q), indent=2)
 
 
-def window_summary(total: int, by_type: List[List[Any]], q: ActiveDeviceQuery) -> Dict[str, Any]:
-    """One window's result. by_type: [[service_type, unique_devices, events], ...]."""
+def window_summary(by_type: List[List[Any]], q: ActiveDeviceQuery) -> Dict[str, Any]:
+    """One window's result. by_type: [[service_type, unique_devices, events], ...].
+    The window's device count is the sum of the per-service-type counts."""
     return {
-        "total_devices": total,
+        "total_devices": sum(n for _, n, _ in by_type),
         "by_service_type": sorted(by_type, key=lambda x: -x[1]),
         "window_utc": [q.start.strftime("%Y-%m-%d %H:%M"), q.end.strftime("%Y-%m-%d %H:%M")],
         "devtools": active_devtools_text(q),
@@ -456,7 +455,7 @@ class BrowserBackend:
         aggs = res.get("aggregations", {})
         by_type = [[b["key"], int(b.get("unique_device_count", {}).get("value", 0)), b.get("doc_count", 0)]
                    for b in aggs.get("by_service_type", {}).get("buckets", [])]
-        return window_summary(int(aggs.get("total_unique_devices", {}).get("value", 0)), by_type, q)
+        return window_summary(by_type, q)
 
     def _impact(self, send, q: ImpactQuery) -> Dict[str, Any]:
         summary = send(q.indices, build_summary_body(q))
@@ -553,7 +552,7 @@ class SnapshotBackend:
             row = per_type.setdefault(st, [0, 0])
             row[0] += 1
             row[1] += ev
-        return window_summary(len(devices), [[t, n, ev] for t, (n, ev) in per_type.items()], q)
+        return window_summary([[t, n, ev] for t, (n, ev) in per_type.items()], q)
 
     def impact(self, q: ImpactQuery) -> Dict[str, Any]:
         key = "roaming_partner" if q.target_type == "roaming_partner" else "vplmn"
