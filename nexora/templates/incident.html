@@ -202,7 +202,7 @@
           ${winRow("Alert", ad.alert_window)}
           ${ad.previous_day_window ? winRow("Day before", ad.previous_day_window) : ""}
         </tbody></table>
-        ${ad.previous_day_window ? `<div class="muted">Count difference ${ad.count_difference >= 0 ? "+" : ""}${esc(ad.count_difference)}; ${esc(ad.also_failing_previous_day)} devices failing on both days.</div>` : ""}
+        ${ad.previous_day_window ? `<div class="muted">Impacted = |${esc(ad.alert_window.total_devices)} − ${esc(ad.previous_day_window.total_devices)}| = ${esc(ad.impacted_devices)}${ad.count_difference < 0 ? " (fewer failing than the day before)" : ""}</div>` : ""}
         <details><summary class="muted">Dev Tools queries</summary><pre>${esc(ad.alert_window.devtools)}</pre>
           ${ad.previous_day_window ? `<pre>${esc(ad.previous_day_window.devtools)}</pre>` : ""}</details>
       </div>` : "";

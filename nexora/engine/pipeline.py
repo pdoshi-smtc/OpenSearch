@@ -199,7 +199,7 @@ def _active_devices(result, step, backend, facts, start_dt: datetime) -> None:
     if "previous_day_window" in active:
         pw = active["previous_day_window"]
         msg += (f", {pw['total_devices']} in the same window a day earlier "
-                f"({active['also_failing_previous_day']} failing both days).")
+                f"(|{aw['total_devices']} - {pw['total_devices']}| = {active['impacted_devices']}).")
     step("active_devices", "ok", msg)
 
 
@@ -366,8 +366,8 @@ def to_markdown(r: Dict[str, Any]) -> str:
         if pw:
             lines += [f"| Day before: {pw['window_utc'][0]} – {pw['window_utc'][1][11:]} | {pw['total_devices']} | "
                       f"{sum(ev for _, _, ev in pw['by_service_type'])} |",
-                      "", f"Count difference {ad['count_difference']:+d}; "
-                          f"{ad['also_failing_previous_day']} devices were failing on both days."]
+                      "", f"Impacted = |{aw['total_devices']} - {pw['total_devices']}| = {ad['impacted_devices']}"
+                          + (" (fewer failing than the day before)" if ad["count_difference"] < 0 else "") + "."]
     if r.get("severity"):
         lines += ["", f"## Severity: **{r['severity']['display']}**"]
         if ad and ad.get("severity"):
