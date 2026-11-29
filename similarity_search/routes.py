@@ -1,7 +1,7 @@
 """
 Similar-incident search over past GNOC Jira tickets, stored in Qdrant.
 
-Replaces the old ChromaDB engine. Public API kept the same for nexora/routes.py:
+Public API used by nexora/routes.py and the incident engine:
     get_rag_engine().search_similar_tickets_advanced(query=..., search_type=..., ...)
 
 search_type:

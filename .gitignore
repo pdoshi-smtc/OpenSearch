@@ -6,3 +6,5 @@ data/nexora_approvals.jsonl
 
 # Qdrant embedded storage
 qdrant_data/
+# Retired ChromaDB store (replaced by Qdrant); never re-add
+chroma_db/
