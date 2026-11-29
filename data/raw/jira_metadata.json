@@ -1,24 +1,15 @@
 {
-  "extraction_date": "2025-11-06T07:08:25.035546",
-  "total_issues": 500,
+  "extraction_date": "2026-11-29T16:56:23.900818",
+  "total_issues": 882,
   "status_distribution": {
-    "Work in progress": 14,
-    "Completed": 393,
-    "Open": 18,
-    "Awaiting implementation": 34,
-    "Implementing": 1,
-    "Canceled": 15,
-    "Under review": 2,
-    "Done": 9,
-    "Closed": 11,
-    "Pending External RCA": 1,
-    "In review": 1,
-    "Under investigation": 1
+    "Completed": 870,
+    "Work in progress": 3,
+    "Canceled": 4,
+    "Closed": 5
   },
   "priority_distribution": {
-    "P5-Lowest": 144,
-    "P3-Medium": 137,
-    "P4-Low": 209,
-    "P2-High": 10
+    "P4-Low": 849,
+    "P3-Medium": 27,
+    "P2-High": 6
   }
 }

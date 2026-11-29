@@ -156,3 +156,259 @@
 2025-11-06 07:08:24,945 - __main__ - INFO - Processing 500 issues...
 2025-11-06 07:08:25,034 - __main__ - INFO - Saved 500 issues to data\raw/jira_tickets.json
 2025-11-06 07:08:25,037 - __main__ - INFO - Extraction completed successfully
+2026-06-17 05:28:25,798 - __main__ - INFO - Starting JIRA data extraction...
+2026-06-17 05:28:25,812 - __main__ - INFO - Executing JQL: project = GNOC AND updated >= -30d ORDER BY updated DESC
+2026-06-17 05:28:30,267 - __main__ - INFO - Fetched 100 issues so far...
+2026-06-17 05:28:33,170 - __main__ - INFO - Fetched 200 issues so far...
+2026-11-29 16:43:07,872 - __main__ - INFO - Starting JIRA data extraction...
+2026-11-29 16:43:07,882 - __main__ - INFO - Executing JQL: project = GNOC AND created >= -365d ORDER BY created DESC
+2026-11-29 16:43:07,882 - __main__ - INFO - Max tickets to fetch: 20000
+2026-11-29 16:43:07,883 - __main__ - INFO - Requesting batch: startAt=0, maxResults=100
+2026-11-29 16:43:14,571 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=1
+2026-11-29 16:43:14,572 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 100
+2026-11-29 16:43:14,572 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:43:19,269 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=2
+2026-11-29 16:43:19,270 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 200
+2026-11-29 16:43:19,271 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:43:22,531 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=3
+2026-11-29 16:43:22,532 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 300
+2026-11-29 16:43:22,532 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:43:27,805 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=4
+2026-11-29 16:43:27,806 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 400
+2026-11-29 16:43:27,806 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:43:32,803 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=5
+2026-11-29 16:43:32,805 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 500
+2026-11-29 16:43:32,806 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:43:35,787 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=6
+2026-11-29 16:43:35,787 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 600
+2026-11-29 16:43:35,788 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:43:39,098 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=7
+2026-11-29 16:43:39,098 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 700
+2026-11-29 16:43:39,099 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:43:42,948 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=8
+2026-11-29 16:43:42,949 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 800
+2026-11-29 16:43:42,950 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:43:46,150 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=9
+2026-11-29 16:43:46,151 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 900
+2026-11-29 16:43:46,151 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:43:50,804 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=10
+2026-11-29 16:43:50,804 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 1000
+2026-11-29 16:43:50,804 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:43:54,702 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=11
+2026-11-29 16:43:54,703 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 1100
+2026-11-29 16:43:54,703 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:43:59,784 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=12
+2026-11-29 16:43:59,784 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 1200
+2026-11-29 16:43:59,784 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:44:04,622 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=13
+2026-11-29 16:44:04,623 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 1300
+2026-11-29 16:44:04,623 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:44:10,060 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=14
+2026-11-29 16:44:10,061 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 1400
+2026-11-29 16:44:10,061 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:44:15,157 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=15
+2026-11-29 16:44:15,158 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 1500
+2026-11-29 16:44:15,158 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:44:26,883 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=16
+2026-11-29 16:44:26,883 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 1600
+2026-11-29 16:44:26,884 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:44:37,617 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=17
+2026-11-29 16:44:37,617 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 1700
+2026-11-29 16:44:37,617 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:44:43,788 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=18
+2026-11-29 16:44:43,789 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 1800
+2026-11-29 16:44:43,789 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:44:53,987 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=19
+2026-11-29 16:44:53,987 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 1900
+2026-11-29 16:44:53,987 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:45:06,477 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=20
+2026-11-29 16:45:06,477 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 2000
+2026-11-29 16:45:06,478 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:45:16,044 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=21
+2026-11-29 16:45:16,045 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 2100
+2026-11-29 16:45:16,046 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:45:26,688 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=22
+2026-11-29 16:45:26,689 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 2200
+2026-11-29 16:45:26,689 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:45:34,405 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=23
+2026-11-29 16:45:34,405 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 2300
+2026-11-29 16:45:34,405 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:45:43,665 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=24
+2026-11-29 16:45:43,665 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 2400
+2026-11-29 16:45:43,665 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:45:50,959 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=25
+2026-11-29 16:45:50,959 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 2500
+2026-11-29 16:45:50,959 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:45:58,374 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=26
+2026-11-29 16:45:58,375 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 2600
+2026-11-29 16:45:58,375 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:46:07,265 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=27
+2026-11-29 16:46:07,266 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 2700
+2026-11-29 16:46:07,266 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:46:16,279 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=28
+2026-11-29 16:46:16,280 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 2800
+2026-11-29 16:46:16,280 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:46:26,275 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=29
+2026-11-29 16:46:26,276 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 2900
+2026-11-29 16:46:26,276 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:46:39,116 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=30
+2026-11-29 16:46:39,116 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 3000
+2026-11-29 16:46:39,116 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:46:53,183 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=31
+2026-11-29 16:46:53,183 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 3100
+2026-11-29 16:46:53,184 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:47:03,881 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=32
+2026-11-29 16:47:03,882 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 3200
+2026-11-29 16:47:03,882 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:47:06,476 - __main__ - INFO - API Response: total=not provided, issues_in_batch=21, page=33
+2026-11-29 16:47:06,476 - __main__ - INFO - Added 21 new unique issues. Total unique issues: 3221
+2026-11-29 16:47:06,477 - __main__ - INFO - Reached last page according to API
+2026-11-29 16:47:06,477 - __main__ - INFO - Total unique issues fetched: 3221
+2026-11-29 16:47:06,478 - __main__ - INFO - Fetched 3221 issues for this query
+2026-11-29 16:47:06,478 - __main__ - INFO - Processing 3221 issues...
+2026-11-29 16:47:38,900 - __main__ - INFO - Saved 3221 issues to c:\Semetch\OpenSearch-nexora\data\raw\jira_tickets.json
+2026-11-29 16:47:38,916 - __main__ - INFO - Extraction completed successfully
+2026-11-29 16:51:32,249 - __main__ - INFO - Starting JIRA data extraction...
+2026-11-29 16:51:32,250 - __main__ - INFO - Executing JQL: project = GNOC AND created >= -365d ORDER BY created DESC
+2026-11-29 16:51:32,251 - __main__ - INFO - Max tickets to fetch: 20000
+2026-11-29 16:51:32,251 - __main__ - INFO - Requesting batch: startAt=0, maxResults=100
+2026-11-29 16:51:39,336 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=1
+2026-11-29 16:51:39,339 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 100
+2026-11-29 16:51:39,340 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:51:43,543 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=2
+2026-11-29 16:51:43,545 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 200
+2026-11-29 16:51:43,545 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:51:48,063 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=3
+2026-11-29 16:51:48,063 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 300
+2026-11-29 16:51:48,064 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:51:51,545 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=4
+2026-11-29 16:51:51,546 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 400
+2026-11-29 16:51:51,547 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:51:55,936 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=5
+2026-11-29 16:51:55,937 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 500
+2026-11-29 16:51:55,937 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:51:59,333 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=6
+2026-11-29 16:51:59,334 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 600
+2026-11-29 16:51:59,334 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:52:03,441 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=7
+2026-11-29 16:52:03,441 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 700
+2026-11-29 16:52:03,442 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:52:08,375 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=8
+2026-11-29 16:52:08,377 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 800
+2026-11-29 16:52:08,377 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:52:13,069 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=9
+2026-11-29 16:52:13,070 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 900
+2026-11-29 16:52:13,071 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:52:16,574 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=10
+2026-11-29 16:52:16,581 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 1000
+2026-11-29 16:52:16,582 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:52:21,594 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=11
+2026-11-29 16:52:21,595 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 1100
+2026-11-29 16:52:21,595 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:52:27,221 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=12
+2026-11-29 16:52:27,222 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 1200
+2026-11-29 16:52:27,222 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:52:33,286 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=13
+2026-11-29 16:52:33,287 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 1300
+2026-11-29 16:52:33,288 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:52:37,665 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=14
+2026-11-29 16:52:37,667 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 1400
+2026-11-29 16:52:37,669 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:52:45,145 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=15
+2026-11-29 16:52:45,147 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 1500
+2026-11-29 16:52:45,148 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:52:58,188 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=16
+2026-11-29 16:52:58,189 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 1600
+2026-11-29 16:52:58,190 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:53:12,646 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=17
+2026-11-29 16:53:12,648 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 1700
+2026-11-29 16:53:12,648 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:53:24,723 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=18
+2026-11-29 16:53:24,727 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 1800
+2026-11-29 16:53:24,727 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:53:35,299 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=19
+2026-11-29 16:53:35,300 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 1900
+2026-11-29 16:53:35,300 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:53:46,871 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=20
+2026-11-29 16:53:46,872 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 2000
+2026-11-29 16:53:46,873 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:53:57,236 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=21
+2026-11-29 16:53:57,238 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 2100
+2026-11-29 16:53:57,238 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:54:08,592 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=22
+2026-11-29 16:54:08,593 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 2200
+2026-11-29 16:54:08,593 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:54:16,506 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=23
+2026-11-29 16:54:16,507 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 2300
+2026-11-29 16:54:16,508 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:54:26,795 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=24
+2026-11-29 16:54:26,796 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 2400
+2026-11-29 16:54:26,796 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:54:36,088 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=25
+2026-11-29 16:54:36,089 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 2500
+2026-11-29 16:54:36,089 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:54:39,215 - __main__ - INFO - Starting JIRA data extraction...
+2026-11-29 16:54:39,216 - __main__ - INFO - Executing JQL: project = "Global NOC" AND type = Incident AND priority != "P5-Lowest" AND created >= "2025/11/01" ORDER BY created DESC
+2026-11-29 16:54:39,217 - __main__ - INFO - Max tickets to fetch: 20000
+2026-11-29 16:54:39,217 - __main__ - INFO - Requesting batch: startAt=0, maxResults=100
+2026-11-29 16:54:45,179 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=26
+2026-11-29 16:54:45,180 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 2600
+2026-11-29 16:54:45,181 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:54:52,543 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=1
+2026-11-29 16:54:52,544 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 100
+2026-11-29 16:54:52,544 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:54:53,907 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=27
+2026-11-29 16:54:53,908 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 2700
+2026-11-29 16:54:53,909 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:55:02,712 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=2
+2026-11-29 16:55:02,715 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 200
+2026-11-29 16:55:02,716 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:55:04,879 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=28
+2026-11-29 16:55:04,882 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 2800
+2026-11-29 16:55:04,883 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:55:12,257 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=3
+2026-11-29 16:55:12,258 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 300
+2026-11-29 16:55:12,259 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:55:15,539 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=29
+2026-11-29 16:55:15,540 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 2900
+2026-11-29 16:55:15,540 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:55:22,165 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=4
+2026-11-29 16:55:22,167 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 400
+2026-11-29 16:55:22,169 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:55:28,901 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=30
+2026-11-29 16:55:28,902 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 3000
+2026-11-29 16:55:28,902 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:55:32,760 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=5
+2026-11-29 16:55:32,761 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 500
+2026-11-29 16:55:32,761 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:55:40,469 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=31
+2026-11-29 16:55:40,470 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 3100
+2026-11-29 16:55:40,470 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:55:41,819 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=6
+2026-11-29 16:55:41,820 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 600
+2026-11-29 16:55:41,820 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:55:50,102 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=32
+2026-11-29 16:55:50,102 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 3200
+2026-11-29 16:55:50,102 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:55:51,547 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=7
+2026-11-29 16:55:51,547 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 700
+2026-11-29 16:55:51,547 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:55:52,253 - __main__ - INFO - API Response: total=not provided, issues_in_batch=21, page=33
+2026-11-29 16:55:52,253 - __main__ - INFO - Added 21 new unique issues. Total unique issues: 3221
+2026-11-29 16:55:52,253 - __main__ - INFO - Reached last page according to API
+2026-11-29 16:55:52,254 - __main__ - INFO - Total unique issues fetched: 3221
+2026-11-29 16:55:52,254 - __main__ - INFO - Fetched 3221 issues for this query
+2026-11-29 16:55:52,255 - __main__ - INFO - Processing 3221 issues...
+2026-11-29 16:56:00,281 - __main__ - INFO - API Response: total=not provided, issues_in_batch=100, page=8
+2026-11-29 16:56:00,281 - __main__ - INFO - Added 100 new unique issues. Total unique issues: 800
+2026-11-29 16:56:00,281 - __main__ - INFO - Requesting batch with nextPageToken, maxResults=100
+2026-11-29 16:56:08,018 - __main__ - INFO - API Response: total=not provided, issues_in_batch=82, page=9
+2026-11-29 16:56:08,020 - __main__ - INFO - Added 82 new unique issues. Total unique issues: 882
+2026-11-29 16:56:08,020 - __main__ - INFO - Reached last page according to API
+2026-11-29 16:56:08,021 - __main__ - INFO - Total unique issues fetched: 882
+2026-11-29 16:56:08,022 - __main__ - INFO - Fetched 882 issues for this query
+2026-11-29 16:56:08,022 - __main__ - INFO - Processing 882 issues...
+2026-11-29 16:56:23,844 - __main__ - INFO - Saved 3221 issues to c:\Semetch\OpenSearch-nexora\data\raw\jira_tickets.json
+2026-11-29 16:56:23,854 - __main__ - INFO - Extraction completed successfully
+2026-11-29 16:56:23,899 - __main__ - INFO - Saved 882 issues to c:\Semetch\OpenSearch-nexora\data\raw\jira_tickets.json
+2026-11-29 16:56:23,904 - __main__ - INFO - Extraction completed successfully
