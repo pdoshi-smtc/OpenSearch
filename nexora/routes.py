@@ -94,7 +94,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "")
-OPENROUTER_MODEL   = "liquid/lfm-2.5-1.2b-thinking:free" 
+OPENROUTER_MODEL   = "nvidia/nemotron-3.5-super-vl:free" 
 
 NEXORA_SYSTEM = """You are Nexora, an advanced GNOC (Global Network Operations Center) AI assistant built on the TINA platform.
 
@@ -1633,6 +1633,22 @@ def interact():
 
     lost_service_block = build_lost_service_block()
 
+    # ── Impacted devices (live OpenSearch: ACTIVE + error + VPLMN, alert ±10 min vs a day earlier) ──
+    impacted_block = ""
+    impacted_devices = None
+    if alert:
+        try:
+            from .engine.pipeline import impacted_devices_for_alert
+            imp = impacted_devices_for_alert(alert)
+        except Exception as e:  # noqa: BLE001 - never block the assistant on OpenSearch
+            imp = {"ok": False, "error": str(e)}
+        if imp.get("ok"):
+            impacted_devices = imp["active_devices"]
+            impacted_block = "**Nexora — Impacted devices (live OpenSearch)**\n\n" + imp["markdown"]
+        else:
+            impacted_block = (f"_(Impacted-device count not available: {str(imp.get('error'))[:200]}. "
+                              "Check the VPN and the OpenSearch login, then ask again.)_")
+
     # ── Coverage (no OpenSearch traffic slice) ────────────────────────────────
     mcc_prefix    = country_to_mcc_prefix(country)
     cov_report    = build_coverage_file_report(country, vplmn, sponsor, symptoms)
@@ -1683,7 +1699,11 @@ def interact():
 
     # ── Pre-build JSM ticket content (sent to browser; created only on confirm) ─
     jsm_summary = f"[GNOC] {alert_msg[:120] if alert_msg else (vplmn or 'Network') + ' - ' + symptoms[:60]}"
-    jsm_description = f"""{lost_service_block}
+    impacted_line = (f"Impacted devices: {impacted_devices['impacted_devices']}\n\n"
+                     if impacted_devices else "")
+    jsm_description = f"""{impacted_line}{impacted_block}
+
+{lost_service_block}
 
 --- Coverage ---
 {cov_narrative[:800]}
@@ -1714,6 +1734,11 @@ Sponsor: {sponsor}
 
     # ── Assemble reply ────────────────────────────────────────────────────────
     reply_lines: List[str] = []
+
+    # 0. Impacted devices (live count that goes into the JSM ticket)
+    if impacted_block:
+        reply_lines.append(impacted_block)
+        reply_lines.append("")
 
     # 1. Lost-service analysis
     if lost_service_block:
@@ -1755,6 +1780,7 @@ Sponsor: {sponsor}
         "rag_error":         rag_error,
         "templates":         templates,
         "opensearch_report": opensearch_report,
+        "impacted_devices":  impacted_devices,
         **session_payload(
             networks,
             os_narrative,

@@ -266,13 +266,18 @@ _LOGIN_JS = """
 
 
 def _login_credentials() -> Tuple[str, str]:
-    """OPENSEARCH_USERNAME / OPENSEARCH_PASSWORD from .env (both empty = log in by hand)."""
+    """OPENSEARCH_USERNAME / OPENSEARCH_PASSWORD (both empty = log in by hand).
+    Read from .env on every login, so a long-running Flask server picks up edits to .env
+    (load_dotenv never overwrites a variable it already set, even an empty one)."""
+    values: Dict[str, Optional[str]] = {}
     try:
-        from dotenv import load_dotenv
-        load_dotenv(root_path(".env"))
+        from dotenv import dotenv_values
+        values = dotenv_values(root_path(".env"))
     except ImportError:
         pass
-    return os.getenv("OPENSEARCH_USERNAME", "").strip(), os.getenv("OPENSEARCH_PASSWORD", "")
+    user = values.get("OPENSEARCH_USERNAME") or os.getenv("OPENSEARCH_USERNAME", "")
+    password = values.get("OPENSEARCH_PASSWORD") or os.getenv("OPENSEARCH_PASSWORD", "")
+    return (user or "").strip(), password or ""
 
 
 class _CDPTab:

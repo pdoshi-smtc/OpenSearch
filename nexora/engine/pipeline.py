@@ -172,9 +172,37 @@ def run_analysis(
 
 
 def _active_devices(result, step, backend, facts, start_dt: datetime) -> None:
+    """Run the impacted-device count inside run_analysis. Failures only add a warning."""
+    try:
+        active, msg = compute_active_devices(backend, facts, start_dt)
+    except OpenSearchError as e:
+        step("active_devices", "warn", f"Active-device count failed: {str(e)[:200]}")
+        return
+    result["active_devices"] = active
+    step("active_devices", "ok", msg)
+
+
+def impacted_devices_for_alert(alert: dict, mode: str = "browser") -> Dict[str, Any]:
+    """Impacted-device count for a raw JSM alert (used by the GNOC Assistant chat and its JSM ticket).
+    Returns {"ok": True, "active_devices": {...}, "summary": str, "markdown": str}
+    or {"ok": False, "error": str}."""
+    facts = alerts_mod.extract_alert_facts(alert)
+    if not facts.vplmn or not facts.start_time_utc:
+        return {"ok": False, "error": "the alert has no VPLMN or start time"}
+    start_dt = datetime.strptime(facts.start_time_utc, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    try:
+        active, msg = compute_active_devices(get_backend(mode), facts, start_dt)
+    except OpenSearchError as e:
+        return {"ok": False, "error": str(e)}
+    active["severity"] = severity.classify(active["impacted_devices"])
+    return {"ok": True, "active_devices": active, "summary": msg,
+            "markdown": active_devices_markdown(active)}
+
+
+def compute_active_devices(backend, facts, start_dt: datetime):
     """GNOC impacted-device count: ACTIVE SIMs with the alert's error on the VPLMN, from
     minutes_before_alert before to minutes_after_alert after the alert start, compared with the
-    same window one day earlier. Failures only add a warning."""
+    same window one day earlier. Returns (active_devices dict, one-line summary)."""
     cfg = load_config()["active_device_count"]
     alert = start_dt.replace(tzinfo=None)
     now = datetime.now(timezone.utc).replace(tzinfo=None, microsecond=0)
@@ -187,12 +215,7 @@ def _active_devices(result, step, backend, facts, start_dt: datetime) -> None:
     baseline = (ActiveDeviceQuery(**{**aq.__dict__, "start": aq.start - timedelta(days=1),
                                      "end": aq.end - timedelta(days=1)})
                 if cfg.get("compare_previous_day", True) else None)
-    try:
-        active = backend.active_devices(aq, baseline)
-    except OpenSearchError as e:
-        step("active_devices", "warn", f"Active-device count failed: {str(e)[:200]}")
-        return
-    result["active_devices"] = active
+    active = backend.active_devices(aq, baseline)
     aw = active["alert_window"]
     msg = (f"{active['impacted_devices']} impacted ACTIVE devices with {aq.result_value} on {facts.vplmn}: "
            f"{aw['total_devices']} in {aw['window_utc'][0]}–{aw['window_utc'][1][11:]} UTC")
@@ -200,7 +223,28 @@ def _active_devices(result, step, backend, facts, start_dt: datetime) -> None:
         pw = active["previous_day_window"]
         msg += (f", {pw['total_devices']} in the same window a day earlier "
                 f"(|{aw['total_devices']} - {pw['total_devices']}| = {active['impacted_devices']}).")
-    step("active_devices", "ok", msg)
+    return active, msg
+
+
+def active_devices_markdown(ad: Dict[str, Any]) -> str:
+    """The impacted-device section, shared by the incident report and the JSM ticket text."""
+    aw, pw = ad["alert_window"], ad.get("previous_day_window")
+    lines = [f"## Impacted devices for the ticket: **{ad['impacted_devices']}**",
+             f"ACTIVE SIMs with {ad['result_value']}; {ad['method']}.", ""]
+    if ad.get("impacted_by_service_type"):
+        lines += ["Impacted by service type: "
+                  + ", ".join(f"{t} {n}" for t, n in ad["impacted_by_service_type"]), ""]
+    lines += ["| Window (UTC) | Unique devices | Events |", "|---|---|---|",
+              f"| Alert: {aw['window_utc'][0]} – {aw['window_utc'][1][11:]} | {aw['total_devices']} | "
+              f"{sum(ev for _, _, ev in aw['by_service_type'])} |"]
+    if pw:
+        lines += [f"| Day before: {pw['window_utc'][0]} – {pw['window_utc'][1][11:]} | {pw['total_devices']} | "
+                  f"{sum(ev for _, _, ev in pw['by_service_type'])} |",
+                  "", f"Impacted = |{aw['total_devices']} - {pw['total_devices']}| = {ad['impacted_devices']}"
+                      + (" (fewer failing than the day before)" if ad["count_difference"] < 0 else "") + "."]
+    if ad.get("severity"):
+        lines += ["", f"Severity from impacted devices: {ad['severity']['display']}"]
+    return "\n".join(lines)
 
 
 def _fmt_duration(minutes: int) -> str:
@@ -353,21 +397,7 @@ def to_markdown(r: Dict[str, Any]) -> str:
                 lines.append(f"- Top {k.replace('_', ' ')}: " + ", ".join(f"{n} ({c})" for n, c in v[:5]))
     ad = r.get("active_devices")
     if ad:
-        aw, pw = ad["alert_window"], ad.get("previous_day_window")
-        lines += ["", f"## Impacted devices for the ticket: **{ad['impacted_devices']}**",
-                  f"ACTIVE SIMs with {ad['result_value']}; {ad['method']}.", ""]
-        if ad.get("impacted_by_service_type"):
-            lines.append("Impacted by service type: "
-                         + ", ".join(f"{t} {n}" for t, n in ad["impacted_by_service_type"]))
-            lines.append("")
-        lines += ["| Window (UTC) | Unique devices | Events |", "|---|---|---|",
-                  f"| Alert: {aw['window_utc'][0]} – {aw['window_utc'][1][11:]} | {aw['total_devices']} | "
-                  f"{sum(ev for _, _, ev in aw['by_service_type'])} |"]
-        if pw:
-            lines += [f"| Day before: {pw['window_utc'][0]} – {pw['window_utc'][1][11:]} | {pw['total_devices']} | "
-                      f"{sum(ev for _, _, ev in pw['by_service_type'])} |",
-                      "", f"Impacted = |{aw['total_devices']} - {pw['total_devices']}| = {ad['impacted_devices']}"
-                          + (" (fewer failing than the day before)" if ad["count_difference"] < 0 else "") + "."]
+        lines += ["", active_devices_markdown({k: v for k, v in ad.items() if k != "severity"})]
     if r.get("severity"):
         lines += ["", f"## Severity: **{r['severity']['display']}**"]
         if ad and ad.get("severity"):
