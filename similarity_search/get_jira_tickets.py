@@ -363,9 +363,13 @@ class JiraDataExtractor:
             logger.info(f"Removed {len(processed_issues) - len(unique_issues)} duplicate issues")
         
         # Save to JSON
+        # Write to a temp file and swap it in, so a reader (or a file lock / sync tool) never sees
+        # a half-written or stale-tail file.
         os.makedirs(os.path.dirname(self.output_file), exist_ok=True)
-        with open(self.output_file, 'w', encoding='utf-8') as f:
+        tmp_file = self.output_file + '.tmp'
+        with open(tmp_file, 'w', encoding='utf-8') as f:
             json.dump(unique_issues, f, indent=2, ensure_ascii=False)
+        os.replace(tmp_file, self.output_file)
         logger.info(f"Saved {len(unique_issues)} issues to {self.output_file}")
         
         # Create status and priority distributions for metadata
