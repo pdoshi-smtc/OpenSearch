@@ -477,3 +477,19 @@
 2026-04-12 17:45:34,213 - __main__ - INFO - Successfully retrieved 20 alerts
 2026-04-12 17:45:34,227 - __main__ - INFO - Successfully saved 20 alerts to data\alerts.json
 2026-04-12 17:45:34,228 - __main__ - INFO - Alert extraction completed successfully
+2026-05-18 07:24:33,185 - __main__ - INFO - Starting alerts data extraction...
+2026-05-18 07:24:33,185 - __main__ - INFO - Starting to fetch alerts (maximum: 20)
+2026-05-18 07:24:33,186 - __main__ - INFO - Fetching alerts: offset=0, limit=20 (retrieved: 0/20)
+2026-05-18 07:24:35,280 - __main__ - INFO - Added 20 alerts. Total: 20
+2026-05-18 07:24:35,281 - __main__ - INFO - Reached maximum limit of 20 alerts
+2026-05-18 07:24:35,282 - __main__ - INFO - Successfully retrieved 20 alerts
+2026-05-18 07:24:35,298 - __main__ - INFO - Successfully saved 20 alerts to data\alerts.json
+2026-05-18 07:24:35,298 - __main__ - INFO - Alert extraction completed successfully
+2026-05-18 12:04:57,030 - __main__ - INFO - Starting alerts data extraction...
+2026-05-18 12:04:57,031 - __main__ - INFO - Starting to fetch alerts (maximum: 20)
+2026-05-18 12:04:57,031 - __main__ - INFO - Fetching alerts: offset=0, limit=20 (retrieved: 0/20)
+2026-05-18 12:04:58,810 - __main__ - INFO - Added 20 alerts. Total: 20
+2026-05-18 12:04:58,810 - __main__ - INFO - Reached maximum limit of 20 alerts
+2026-05-18 12:04:58,811 - __main__ - INFO - Successfully retrieved 20 alerts
+2026-05-18 12:04:58,819 - __main__ - INFO - Successfully saved 20 alerts to data\alerts.json
+2026-05-18 12:04:58,819 - __main__ - INFO - Alert extraction completed successfully
