@@ -59,6 +59,7 @@
     "_comment": "NEXORA uses its own Chrome profile so your normal Chrome is untouched. Log in to OpenSearch once in the window it opens; the login is kept.",
     "executable": "C:/Program Files/Google/Chrome/Application/chrome.exe",
     "cdp_port": 9222,
+    "login_delay_seconds": 10,
     "profile_dir": ".nexora_chrome_profile",
     "query_timeout_seconds": 90
   },

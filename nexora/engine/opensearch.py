@@ -380,6 +380,12 @@ class BrowserBackend:
                 if user and password:
                     # One attempt only, so a wrong password cannot lock the account.
                     auto_login_tried = True
+                    # Give the freshly opened OpenSearch page time to settle before logging in.
+                    delay = float(load_config()["chrome"].get("login_delay_seconds", 10))
+                    log.info("OpenSearch login page open; waiting %.0f s before entering credentials", delay)
+                    time.sleep(delay)
+                    if "/app/login" not in self._page_state(tab).get("url", ""):
+                        continue  # the page moved on by itself (already logged in)
                     status = tab.evaluate(_LOGIN_JS % {
                         "url": json.dumps(f"{self.base_path}/auth/login"),
                         "user": json.dumps(user), "password": json.dumps(password)})
