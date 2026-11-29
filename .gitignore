@@ -1,1 +1,8 @@
 .env
+
+# NEXORA
+.nexora_chrome_profile/
+data/nexora_approvals.jsonl
+
+# Qdrant embedded storage
+qdrant_data/
