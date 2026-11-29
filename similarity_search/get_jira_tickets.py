@@ -324,13 +324,14 @@ class JiraDataExtractor:
         """Main extraction process"""
         logger.info("Starting JIRA data extraction...")
         
-        # Every ticket created in the past JIRA_DAYS_BACK days (default one year), newest first
-        project = os.getenv('PROJECT') or 'GNOC'
-        days_back = int(os.getenv('JIRA_DAYS_BACK', '365'))
+        # Global NOC incidents (excluding P5-Lowest) since 2025-11-01, newest first.
+        # Override the whole query with JIRA_JQL in .env.
         max_tickets = int(os.getenv('JIRA_MAX_TICKETS', '20000'))
+        default_jql = ('project = "Global NOC" AND type = Incident AND priority != "P5-Lowest" '
+                       'AND created >= "2025/11/01" ORDER BY created DESC')
 
         jql_queries = [
-            f"project = {project} AND created >= -{days_back}d ORDER BY created DESC"
+            os.getenv('JIRA_JQL') or default_jql
             # Add more queries as needed
         ]
         
