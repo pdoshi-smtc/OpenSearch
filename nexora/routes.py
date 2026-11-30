@@ -532,19 +532,22 @@ def run_validation_checks(
     impacted_error: str = "",
 ) -> List[Dict[str, str]]:
     """
-    Validation checks. The impact check uses the live OpenSearch impacted-device count
-    (ACTIVE SIMs + alert error + VPLMN, alert start ±10 min vs the same window a day earlier).
+    Validation checks. The impact check uses the live OpenSearch investigation: ACTIVE SIMs with
+    the alert error for the culprit (VPLMN / roaming partner / customer) over the detected spike,
+    minus the same period a day earlier.
     """
 
     # ── Impacted devices (live OpenSearch) ─────────────────────────────────────
     if impacted:
-        aw, pw = impacted["alert_window"], impacted.get("previous_day_window") or {}
+        inv = impacted["investigation"]
+        dev, sp, v = inv["devices"], inv["spike"], inv["verdict"]
         sev = (impacted.get("severity") or {}).get("display", "")
         imp_status = "warn" if impacted["impacted_devices"] > 0 else "ok"
         imp_detail = (
-            f"**{impacted['impacted_devices']}** impacted devices "
-            f"(|{aw['total_devices']} - {pw.get('total_devices', 0)}|) with {impacted['result_value']} on "
-            f"`{vplmn or 'the VPLMN'}`, window {aw['window_utc'][0]} – {aw['window_utc'][1][11:]} UTC"
+            f"**{impacted['impacted_devices']}** impacted devices ({dev['raw']} − {dev['normal']} same period "
+            f"yesterday) with {impacted['result_value']}, {dev['filter']}, "
+            f"{sp['start'].strftime('%Y-%m-%d %H:%M')} – {sp['end'].strftime('%H:%M')} UTC. "
+            f"Fault side: {v['side'].replace('_', ' ')}" + (f" ({v['name']})" if v["name"] else "")
             + (f"; severity {sev}." if sev else ".")
         )
     elif alert:
@@ -563,7 +566,7 @@ def run_validation_checks(
     checks = [
         {
             "id": "impacted_devices",
-            "label": "Nexora — impacted devices (live OpenSearch, alert ±10 min vs day before)",
+            "label": "Nexora — impacted devices (live OpenSearch investigation)",
             "status": imp_status,
             "detail": imp_detail,
         },
@@ -1169,7 +1172,7 @@ def interact():
     if not vplmn and tok:
         vplmn = tok[0]
 
-    # ── Impacted devices (live OpenSearch: ACTIVE + error + VPLMN, alert ±10 min vs a day earlier) ──
+    # ── Impacted devices (live OpenSearch investigation: spike, fault side, culprit device count) ──
     impacted_block = ""
     impacted_devices = None
     impacted_error = ""
@@ -1196,7 +1199,7 @@ def interact():
 
     # Impact summary for the action plan, templates and session (live OpenSearch only)
     opensearch_report = {
-        "current": {"count": impacted_devices["alert_window"]["total_devices"] if impacted_devices else 0},
+        "current": {"count": impacted_devices["investigation"]["devices"]["raw"] if impacted_devices else 0},
         "impacted_devices": impacted_devices,
         "narrative": impacted_block,
     }

@@ -16,7 +16,7 @@ from typing import Any, Dict, List, Optional
 
 from . import alerts as alerts_mod
 from . import investigation, severity, template_ai, templates
-from .opensearch import (ActiveDeviceQuery, ImpactQuery,NotLoggedInError, OpenSearchError,
+from .opensearch import (ImpactQuery, NotLoggedInError, OpenSearchError,
                          active_result_value, devtools_text, get_backend, window_for)
 from .settings import load_config
 
@@ -197,7 +197,6 @@ def impacted_devices_for_alert(alert: dict, mode: str = "browser") -> Dict[str, 
     active["severity"] = severity.classify(active["impacted_devices"])
     return {"ok": True, "active_devices": active, "summary": msg,
             "keynotes_text": active.get("keynotes_text", ""),
-            "investigation_error": active.get("investigation_error", ""),
             "markdown": active_devices_markdown(active)}
 
 
@@ -212,65 +211,51 @@ def alert_end_utc(alert: dict) -> Optional[datetime]:
 
 
 def compute_active_devices(backend, facts, start_dt: datetime, end_dt: Optional[datetime] = None):
-    """GNOC impacted-device count: ACTIVE SIMs with the alert's error on the VPLMN, from
-    minutes_before_alert before to minutes_after_alert after the alert start, compared with the
-    same window one day earlier. Then, in the same session, the Lost-Service investigation
-    (spike, fault side, culprit device count, ticket key notes; see investigation.py).
-    Returns (active_devices dict, one-line summary)."""
-    cfg = load_config()["active_device_count"]
+    """Impacted devices from the Lost-Service investigation (investigation.py): find the spike,
+    decide the fault side (VPLMN / roaming partner / customer / core), then count ACTIVE devices
+    with the error for that culprit over the spike period minus the same period yesterday.
+    A single-VPLMN verdict counts that VPLMN; with no clear culprit, the alert's own VPLMN.
+    Returns (active_devices dict, one-line summary). Raises OpenSearchError on failure."""
     alert = start_dt.replace(tzinfo=None)
     now = datetime.now(timezone.utc).replace(tzinfo=None, microsecond=0)
-    aq = ActiveDeviceQuery(
-        target_type=facts.target_type, target_name=facts.vplmn,
-        result_value=active_result_value(facts.error_type),
-        start=alert - timedelta(minutes=int(cfg.get("minutes_before_alert", 10))),
-        end=min(alert + timedelta(minutes=int(cfg.get("minutes_after_alert", 10))), now),
-    )
-    baseline = (ActiveDeviceQuery(**{**aq.__dict__, "start": aq.start - timedelta(days=1),
-                                     "end": aq.end - timedelta(days=1)})
-                if cfg.get("compare_previous_day", True) else None)
-    active = backend.active_devices(
-        aq, baseline,
-        extra=lambda send: investigation.run_safely(send, aq.result_value, alert, facts, end_dt, now))
-    if active.get("investigation"):
-        try:
-            active["keynotes_text"] = investigation.keynotes_text(active["investigation"], facts)
-        except Exception as e:  # noqa: BLE001 - formatting must never lose the impacted count
-            active["investigation_error"] = f"could not format the key notes: {e}"
-    aw = active["alert_window"]
-    msg = (f"{active['impacted_devices']} impacted ACTIVE devices with {aq.result_value} on {facts.vplmn}: "
-           f"{aw['total_devices']} in {aw['window_utc'][0]}–{aw['window_utc'][1][11:]} UTC")
-    if "previous_day_window" in active:
-        pw = active["previous_day_window"]
-        msg += (f", {pw['total_devices']} in the same window a day earlier "
-                f"(|{aw['total_devices']} - {pw['total_devices']}| = {active['impacted_devices']}).")
+    result_value = active_result_value(facts.error_type)
+    try:
+        inv = backend.run(lambda send: investigation.investigate(send, result_value, alert, facts, end_dt, now))
+    except OpenSearchError:
+        raise
+    except Exception as e:  # noqa: BLE001 - report as an OpenSearch step failure, not a crash
+        log.exception("investigation failed")
+        raise OpenSearchError(f"Investigation failed: {type(e).__name__}: {e}") from e
+    dev, sp, v = inv["devices"], inv["spike"], inv["verdict"]
+    v["label"] = investigation.SIDE_LABEL[v["side"]]
+    active: Dict[str, Any] = {"impacted_devices": dev["final"], "result_value": result_value, "investigation": inv}
+    try:
+        active["keynotes_text"] = investigation.keynotes_text(inv, facts)
+    except Exception as e:  # noqa: BLE001 - formatting must never lose the impacted count
+        active["investigation_error"] = f"could not format the key notes: {e}"
+    msg = (f"{dev['final']} impacted ACTIVE devices ({result_value}, {dev['filter']}, "
+           f"{sp['start'].strftime('%Y-%m-%d %H:%M')}–{sp['end'].strftime('%H:%M')} UTC): {dev['raw']} - "
+           f"{dev['normal']} in the same period yesterday. Fault side: {investigation.SIDE_LABEL[v['side']]}"
+           + (f" ({v['name']})" if v["name"] else "") + ".")
+    active["summary"] = msg
     return active, msg
 
 
 def active_devices_markdown(ad: Dict[str, Any]) -> str:
-    """The impacted-device section, shared by the incident report and the JSM ticket text."""
-    aw, pw = ad["alert_window"], ad.get("previous_day_window")
+    """The impacted-device section, shared by the incident report, the chat and the JSM ticket."""
+    inv = ad["investigation"]
+    dev, sp = inv["devices"], inv["spike"]
     lines = [f"## Impacted devices for the ticket: **{ad['impacted_devices']}**",
-             f"ACTIVE SIMs with {ad['result_value']}; {ad['method']}.", ""]
-    if ad.get("impacted_by_service_type"):
-        lines += ["Impacted by service type: "
-                  + ", ".join(f"{t} {n}" for t, n in ad["impacted_by_service_type"]), ""]
-    lines += ["| Window (UTC) | Unique devices | Events |", "|---|---|---|",
-              f"| Alert: {aw['window_utc'][0]} – {aw['window_utc'][1][11:]} | {aw['total_devices']} | "
-              f"{sum(ev for _, _, ev in aw['by_service_type'])} |"]
-    if pw:
-        lines += [f"| Day before: {pw['window_utc'][0]} – {pw['window_utc'][1][11:]} | {pw['total_devices']} | "
-                  f"{sum(ev for _, _, ev in pw['by_service_type'])} |",
-                  "", f"Impacted = |{aw['total_devices']} - {pw['total_devices']}| = {ad['impacted_devices']}"
-                      + (" (fewer failing than the day before)" if ad["count_difference"] < 0 else "") + "."]
+             f"ACTIVE + {ad['result_value']} + {dev['filter']}, {sp['start'].strftime('%Y-%m-%d %H:%M')} – "
+             f"{sp['end'].strftime('%H:%M')} UTC: {dev['raw']} devices − {dev['normal']} in the same period "
+             f"yesterday = {ad['impacted_devices']}."]
     if ad.get("severity"):
         lines += ["", f"Severity from impacted devices: {ad['severity']['display']}"]
-    if ad.get("investigation"):
-        lines += ["", investigation.investigation_markdown(ad["investigation"])]
+    lines += ["", investigation.investigation_markdown(inv)]
     if ad.get("keynotes_text"):
         lines += ["", "## Key notes", "", ad["keynotes_text"]]
     if ad.get("investigation_error"):
-        lines += ["", f"_(Investigation not available: {ad['investigation_error'][:200]})_"]
+        lines += ["", f"_({ad['investigation_error'][:200]})_"]
     return "\n".join(lines)
 
 

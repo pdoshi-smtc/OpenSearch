@@ -38,11 +38,8 @@
   },
 
   "active_device_count": {
-    "_comment": "Second query: unique ACTIVE devices with the alert's error on the alert's VPLMN, from minutes_before_alert before to minutes_after_alert after the alert start, split by service type; the same window one day earlier is the baseline. Impacted devices = devices in the alert window that were not failing in the baseline window. Used to check the severity and as the impacted device count for the JSM ticket. result_values maps the alert's error type to the exact doc.result_detail.keyword value.",
+    "_comment": "Fields and indices shared by the Lost-Service investigation (see investigation). result_values maps the alert error type to the exact doc.result_detail.keyword value.",
     "indices": "radius-mvno-eu-*,hlr-hpe-notif-diameter-*,hlr-hpe-notif-sigtran-*,ussd-mvno-eu-*,vssf-edr-mvno-eu-*,sms-mvno-eu-cdrs-*,mss-mvno-eu-cdrs-*,radius-mvno-us-event-*,vssf-edr-mvno-us-*",
-    "minutes_before_alert": 10,
-    "minutes_after_alert": 10,
-    "compare_previous_day": true,
     "sim_status_field": "doc.sim_status",
     "sim_status_value": "ACTIVE",
     "vplmn_field": "doc.vplmn.keyword",

@@ -377,16 +377,6 @@ def investigate(send: Callable, result_value: str, alert: datetime, facts, alert
     return result
 
 
-def run_safely(send, *args, **kwargs) -> Dict[str, Any]:
-    try:
-        return {"investigation": investigate(send, *args, **kwargs)}
-    except OpenSearchError as e:
-        return {"investigation_error": str(e)[:300]}
-    except Exception as e:  # noqa: BLE001 - never lose the impacted count
-        log.exception("investigation failed")
-        return {"investigation_error": f"{type(e).__name__}: {e}"[:300]}
-
-
 # ─────────────────────────────────────────────────────────────────────────────
 # Output: ticket key notes and the report section
 # ─────────────────────────────────────────────────────────────────────────────
@@ -467,9 +457,7 @@ def investigation_markdown(inv: Dict[str, Any]) -> str:
     if sp.get("peak"):
         spike_txt += f"; peak {t(sp['peak'][0])} with {sp['peak'][1]} errors / 10 min (normal ~{sp['normal_per_10min']:g})"
     lines += ["", spike_txt if not sp.get("fallback") else "No spike found: using the alert window.",
-              f"Flows with the spike: {', '.join(inv['flows_spiking']) or '-'}", "",
-              f"**Device count** (ACTIVE + {inv['result_value']} + {dev['filter']}): **{dev['final']}** = "
-              f"{dev['raw']} in the spike period − {dev['normal']} in the same period yesterday"]
+              f"Flows with the spike: {', '.join(inv['flows_spiking']) or '-'}"]
     for d, label in DIMS:
         info = v.get("dims", {}).get(d)
         if not info or not info["rows"]:
