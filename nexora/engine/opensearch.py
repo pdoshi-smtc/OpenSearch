@@ -179,11 +179,18 @@ def build_keynotes_body(q: ActiveDeviceQuery) -> Dict[str, Any]:
     def by(field: str, size: int) -> Dict[str, Any]:
         return {"terms": {"field": field, "size": size}, "aggs": unique}
 
+    # Query: only ACTIVE + the error (and the time window) -> the key-notes Device Count.
+    # The VPLMN / partner filter applies only inside "target", which fills the other key-note lines.
+    filters = _active_filter(q)["bool"]["filter"]
+    target_filter, query_filters = filters[1], [filters[0], filters[2], filters[3]]
     return {
         "size": 0,
         "track_total_hits": False,
-        "query": _active_filter(q),
+        "query": {"bool": {"filter": query_filters}},
         "aggs": {
+            "device_count": {"cardinality": {"field": iccid, "precision_threshold": 40000}},
+            "device_count_by_type": by(c["service_type_field"], 100),
+            "target": {"filter": target_filter, "aggs": {
             "total_unique_iccid_count": {"cardinality": {"field": iccid, "precision_threshold": 40000}},
             "top_10_unique_iccids": {
                 "terms": {"field": iccid, "size": 10, "order": {"_key": "asc"}},
@@ -203,6 +210,7 @@ def build_keynotes_body(q: ActiveDeviceQuery) -> Dict[str, Any]:
             "indices": {"terms": {"field": "_index", "size": 50}},
             "first_event": {"min": {"field": ts}},
             "last_event": {"max": {"field": ts}},
+            }},
         },
     }
 
@@ -213,9 +221,11 @@ def keynotes_devtools_text(q: ActiveDeviceQuery) -> str:
 
 def parse_keynotes(res: Dict[str, Any], q: ActiveDeviceQuery) -> Dict[str, Any]:
     """Raw keynote facts from the keynotes query response."""
-    a = res.get("aggregations", {})
+    top = res.get("aggregations", {})
+    a = top.get("target", {})          # the alert's VPLMN / partner only
 
-    def rows(name: str) -> List[List[Any]]:
+    def rows(name: str, aggs: Optional[Dict[str, Any]] = None) -> List[List[Any]]:
+        a = aggs if aggs is not None else top.get("target", {})
         return [[b["key"], int(b.get("unique", {}).get("value", b.get("doc_count", 0)))]
                 for b in a.get(name, {}).get("buckets", []) if str(b.get("key", "")).strip()]
 
@@ -237,6 +247,9 @@ def parse_keynotes(res: Dict[str, Any], q: ActiveDeviceQuery) -> Dict[str, Any]:
         "window_utc": [q.start.strftime("%Y-%m-%d %H:%M"), q.end.strftime("%Y-%m-%d %H:%M")],
         "result_value": q.result_value,
         "total_unique_iccids": int(a.get("total_unique_iccid_count", {}).get("value", 0)),
+        # Device Count: ACTIVE + error only (all VPLMNs / partners)
+        "device_count": int(top.get("device_count", {}).get("value", 0)),
+        "device_count_by_type": rows("device_count_by_type", top),
         "sample_iccids": [{"iccid": b["key"], "country": first(b, "country_name"), "vplmn": first(b, "vplmn"),
                            "roaming_partner": first(b, "roaming_partner"), "service_type": first(b, "service_type")}
                           for b in a.get("top_10_unique_iccids", {}).get("buckets", [])],

@@ -403,12 +403,13 @@ def keynotes_text(kn: Dict[str, Any], facts, fault: Optional[Dict[str, Any]] = N
     vplmn = ", ".join(f"{k} ({'<1' if 0 < n * 100 / vsum < 1 else round(n * 100 / vsum)}%)"
                       for k, n in kn["vplmns"][:8]) or facts.vplmn
     families: Dict[str, int] = {}
-    for t, n in kn["service_types"]:
+    # Device Count: ACTIVE + error only (no VPLMN / partner filter), split by device family
+    for t, n in kn.get("device_count_by_type", kn["service_types"]):
         m = re.match(r"[A-Za-z]+", t)
         fam = (m.group(0) if m else t).upper()
         families[fam] = families.get(fam, 0) + n
     fam_txt = ", ".join(f"approx. {f}-{n}" for f, n in sorted(families.items(), key=lambda x: -x[1]))
-    total = kn["total_unique_iccids"]
+    total = kn.get("device_count", kn["total_unique_iccids"])
 
     first, last = _parse_ts(kn.get("first_event_utc", "")), _parse_ts(kn.get("last_event_utc", ""))
     first, last = (d.replace(second=0) if d else None for d in (first, last))  # match the shown HH:MM
