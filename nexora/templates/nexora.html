@@ -6,22 +6,23 @@
 
 {% block custom_css %}
 <style>
+    /* GNOC Assistant: light theme in the Semtech colours used by the other pages */
     .nexora-wrap {
-        --nx-bg0: #070a12;
-        --nx-bg1: #0f1629;
-        --nx-accent: #7c3aed;
-        --nx-cyan: #22d3ee;
-        --nx-mint: #34d399;
-        --nx-warn: #fbbf24;
-        --nx-danger: #f87171;
-        --nx-glass: rgba(255, 255, 255, 0.06);
+        --nx-primary: #00539f;
+        --nx-secondary: #0080c7;
+        --nx-accent: #00a8e1;
+        --nx-text: #1a1a1a;
+        --nx-muted: #6c757d;
+        --nx-border: #e3e9f1;
+        --nx-soft: #f8fafd;
+        --nx-mint: #28a745;
+        --nx-warn: #f0ad00;
+        --nx-danger: #dc3545;
         min-height: calc(100vh - 160px);
         margin: -3rem 0 0;
         padding: 0 0 3rem;
-        background: radial-gradient(1200px 600px at 10% -10%, rgba(124, 58, 237, 0.35), transparent 55%),
-            radial-gradient(900px 500px at 90% 10%, rgba(34, 211, 238, 0.2), transparent 50%),
-            linear-gradient(180deg, var(--nx-bg0), var(--nx-bg1));
-        color: #e8edf7;
+        background: #f4f7fb;
+        color: var(--nx-text);
         position: relative;
         overflow: hidden;
     }
@@ -30,66 +31,53 @@
         display: none !important;
     }
 
-    .nx-intro {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        text-align: center;
-        gap: 0.6rem;
-        padding: 1.25rem 1.25rem 1.1rem;
-        margin-bottom: 1rem;
-        border-radius: 16px;
-        background: linear-gradient(120deg, rgba(124, 58, 237, 0.18), rgba(34, 211, 238, 0.08));
-        border: 1px solid rgba(167, 139, 250, 0.25);
-    }
-
-    .nx-intro-icon {
-        width: 48px;
-        height: 48px;
-        flex-shrink: 0;
-        border-radius: 14px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 1.35rem;
-        background: linear-gradient(145deg, var(--nx-accent), #4c1d95);
-        box-shadow: 0 6px 18px rgba(124, 58, 237, 0.35);
-    }
-
-    .nx-intro h1 {
-        margin: 0 0 0.35rem;
-        font-size: 1.55rem;
-        font-weight: 700;
-        color: #f8fafc;
-        line-height: 1.3;
-    }
-
-    .nx-intro p {
-        margin: 0;
-        color: rgba(232, 237, 247, 0.8);
-        font-size: 0.92rem;
-        line-height: 1.55;
-        max-width: 980px;
-        margin: 0 auto;
-    }
-
-    .nx-hint {
-        margin: -0.25rem 0 0.75rem;
-        font-size: 0.82rem;
-        color: rgba(232, 237, 247, 0.6);
-        line-height: 1.45;
-    }
-
-    .nx-empty {
-        color: rgba(232, 237, 247, 0.5);
-    }
-
     .nx-shell {
         position: relative;
         z-index: 1;
         max-width: 1320px;
         margin: 0 auto;
         padding: 1.5rem 1rem 0;
+    }
+
+    /* Header: same style as the Similar Incident page (white card, blue icon + title, grey subtitle) */
+    .nx-intro {
+        text-align: center;
+        padding: 1.75rem 1.5rem 1.5rem;
+        margin-bottom: 1rem;
+        border-radius: 20px;
+        background: #fff;
+        box-shadow: 0 6px 24px rgba(0, 0, 0, 0.06);
+    }
+
+    .nx-intro h1 {
+        margin: 0 0 0.6rem;
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--nx-primary);
+        line-height: 1.25;
+    }
+
+    .nx-intro h1 i {
+        margin-right: 0.4rem;
+    }
+
+    .nx-intro p {
+        color: var(--nx-muted);
+        font-size: 1.05rem;
+        line-height: 1.55;
+        max-width: 900px;
+        margin: 0 auto;
+    }
+
+    .nx-hint {
+        margin: -0.25rem 0 0.75rem;
+        font-size: 0.82rem;
+        color: var(--nx-muted);
+        line-height: 1.45;
+    }
+
+    .nx-empty {
+        color: var(--nx-muted);
     }
 
     /* Workflow: numbered steps joined by a line */
@@ -101,7 +89,6 @@
         gap: 0.5rem;
         padding: 0;
         margin: 0 0 1.25rem;
-        counter-reset: none;
     }
 
     .nx-step {
@@ -111,24 +98,25 @@
         gap: 0.45rem;
         padding: 0.4rem 0.85rem 0.4rem 0.4rem;
         border-radius: 999px;
-        background: rgba(15, 23, 42, 0.6);
-        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: #fff;
+        border: 1px solid #d8e2ee;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
         font-size: 0.82rem;
-        color: rgba(232, 237, 247, 0.85);
+        color: var(--nx-text);
     }
 
     .nx-step:not(:last-child)::after {
         content: "";
         width: 0.5rem;
         height: 1px;
-        background: rgba(167, 139, 250, 0.5);
+        background: #b8c7d9;
         position: absolute;
         right: -0.5rem;
         top: 50%;
     }
 
     .nx-step i {
-        color: var(--nx-cyan);
+        color: var(--nx-secondary);
         font-size: 0.8rem;
     }
 
@@ -141,15 +129,16 @@
         justify-content: center;
         font-size: 0.72rem;
         font-weight: 700;
-        color: #020617;
-        background: linear-gradient(120deg, var(--nx-cyan), #a78bfa);
+        color: #fff;
+        background: linear-gradient(135deg, var(--nx-primary), var(--nx-secondary));
     }
 
     .nx-step-opt {
         border-style: dashed;
-        color: rgba(232, 237, 247, 0.6);
+        color: var(--nx-muted);
     }
 
+    /* Layout */
     .nx-layout {
         display: grid;
         grid-template-columns: minmax(0, 1fr) 430px;
@@ -163,11 +152,15 @@
         }
     }
 
+    .nx-panel,
+    .nx-card {
+        background: #fff;
+        border: 1px solid var(--nx-border);
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+    }
+
     .nx-panel {
-        background: var(--nx-glass);
-        border: 1px solid rgba(255, 255, 255, 0.1);
         border-radius: 16px;
-        backdrop-filter: blur(14px);
         overflow: hidden;
         display: flex;
         flex-direction: column;
@@ -176,7 +169,7 @@
 
     .nx-panel-head {
         padding: 0.85rem 1rem;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        border-bottom: 1px solid #e9eef5;
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -187,8 +180,20 @@
         margin: 0;
         font-size: 1rem;
         font-weight: 600;
+        color: var(--nx-primary);
     }
 
+    .nx-phase {
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 0.25rem 0.6rem;
+        border-radius: 999px;
+        background: #eef4fb;
+        color: var(--nx-primary);
+        border: 1px solid #cfe0f1;
+    }
+
+    /* Chat */
     .nx-chat-log {
         flex: 1;
         padding: 1rem;
@@ -196,10 +201,6 @@
         min-height: 320px;
         max-height: 640px;
         scroll-behavior: smooth;
-    }
-
-    .nx-bubble a {
-        color: var(--nx-cyan);
     }
 
     .nx-msg {
@@ -224,11 +225,13 @@
     }
 
     .nx-msg.assistant .nx-avatar {
-        background: linear-gradient(145deg, var(--nx-accent), #4c1d95);
+        background: linear-gradient(135deg, var(--nx-primary), var(--nx-secondary));
+        color: #fff;
     }
 
     .nx-msg.user .nx-avatar {
-        background: rgba(255, 255, 255, 0.12);
+        background: #e9eef5;
+        color: var(--nx-primary);
     }
 
     .nx-bubble {
@@ -237,21 +240,26 @@
         max-width: min(100%, 720px);
         line-height: 1.55;
         font-size: 0.92rem;
+        color: var(--nx-text);
+    }
+
+    .nx-bubble a {
+        color: var(--nx-secondary);
     }
 
     .nx-msg.assistant .nx-bubble {
-        background: rgba(15, 23, 42, 0.65);
-        border: 1px solid rgba(124, 58, 237, 0.25);
+        background: #f1f6fc;
+        border: 1px solid #d6e4f3;
     }
 
     .nx-msg.user .nx-bubble {
-        background: rgba(34, 211, 238, 0.12);
-        border: 1px solid rgba(34, 211, 238, 0.25);
+        background: #e6f6fb;
+        border: 1px solid #bfe6f3;
     }
 
     .nx-input-row {
         padding: 0.75rem 1rem 1rem;
-        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        border-top: 1px solid #e9eef5;
         display: flex;
         gap: 0.5rem;
     }
@@ -260,41 +268,63 @@
         flex: 1;
         resize: none;
         border-radius: 12px;
-        border: 1px solid rgba(255, 255, 255, 0.15);
-        background: rgba(2, 6, 23, 0.5);
-        color: #f1f5f9;
         padding: 0.65rem 0.85rem;
         min-height: 46px;
         max-height: 120px;
         font-size: 0.92rem;
     }
 
-    .nx-input-row textarea:focus {
+    /* Inputs */
+    .nx-input-row textarea,
+    .nx-field input,
+    .nx-field textarea {
+        border: 1px solid #cfd8e3;
+        background: #fff;
+        color: var(--nx-text);
+    }
+
+    .nx-input-row textarea:focus,
+    .nx-field input:focus,
+    .nx-field textarea:focus {
         outline: none;
-        border-color: var(--nx-cyan);
-        box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.2);
+        border-color: var(--nx-secondary);
+        box-shadow: 0 0 0 3px rgba(0, 128, 199, 0.15);
+    }
+
+    .nx-input-row textarea::placeholder,
+    .nx-field input::placeholder,
+    .nx-field textarea::placeholder {
+        color: #9aa5b1;
+    }
+
+    /* Buttons */
+    .nx-btn-send,
+    .nx-run {
+        border: none;
+        font-weight: 600;
+        color: #fff;
+        background: linear-gradient(135deg, var(--nx-primary), var(--nx-secondary));
+        cursor: pointer;
+        transition: box-shadow 0.15s ease, filter 0.15s ease;
     }
 
     .nx-btn-send {
-        border: none;
         border-radius: 12px;
         padding: 0 1.1rem;
-        font-weight: 600;
-        color: #020617;
-        background: linear-gradient(120deg, var(--nx-cyan), #a78bfa);
-        transition: transform 0.15s ease, box-shadow 0.15s ease;
     }
 
-    .nx-btn-send:hover {
-        box-shadow: 0 6px 20px rgba(34, 211, 238, 0.35);
+    .nx-btn-send:hover,
+    .nx-run:hover:not(:disabled) {
+        box-shadow: 0 6px 18px rgba(0, 83, 159, 0.3);
     }
 
-    .nx-btn-send:disabled {
-        opacity: 0.55;
+    .nx-btn-send:disabled,
+    .nx-run:disabled {
+        opacity: 0.5;
         cursor: not-allowed;
-        transform: none;
     }
 
+    /* Side cards */
     .nx-side {
         display: flex;
         flex-direction: column;
@@ -302,26 +332,26 @@
     }
 
     .nx-card {
-        background: var(--nx-glass);
-        border: 1px solid rgba(255, 255, 255, 0.1);
         border-radius: 14px;
         padding: 0.85rem 1rem;
         font-size: 0.86rem;
     }
 
-    .nx-card h4 {
+    .nx-card h4,
+    .nx-form-card h4 {
         display: flex;
         align-items: center;
         gap: 0.45rem;
         font-size: 0.8rem;
+        font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.06em;
-        color: rgba(232, 237, 247, 0.6);
+        color: var(--nx-primary);
         margin: 0 0 0.6rem;
     }
 
     .nx-card h4 i {
-        color: #a78bfa;
+        color: var(--nx-secondary);
     }
 
     .nx-copy {
@@ -329,15 +359,15 @@
         margin: 0 0 0.4rem 0.5rem;
         padding: 0.2rem 0.6rem;
         border-radius: 8px;
-        border: 1px solid rgba(255, 255, 255, 0.18);
-        background: rgba(255, 255, 255, 0.06);
-        color: #e8edf7;
+        border: 1px solid #cfe0f1;
+        background: #fff;
+        color: var(--nx-primary);
         font-size: 0.75rem;
         cursor: pointer;
     }
 
     .nx-copy:hover {
-        border-color: var(--nx-cyan);
+        border-color: var(--nx-primary);
     }
 
     .nx-check {
@@ -346,7 +376,7 @@
         gap: 0.5rem;
         margin-bottom: 0.45rem;
         padding-bottom: 0.45rem;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        border-bottom: 1px solid #eef2f7;
     }
 
     .nx-check:last-child {
@@ -359,13 +389,12 @@
         width: 8px;
         height: 8px;
         border-radius: 50%;
-        margin-top: 0.35rem;
+        margin-top: 0.4rem;
         flex-shrink: 0;
     }
 
     .nx-dot.ok {
         background: var(--nx-mint);
-        box-shadow: 0 0 10px rgba(52, 211, 153, 0.6);
     }
 
     .nx-dot.warn {
@@ -380,17 +409,17 @@
         margin-bottom: 0.65rem;
         padding: 0.5rem 0.65rem;
         border-radius: 8px;
-        background: rgba(2, 6, 23, 0.45);
-        border: 1px solid rgba(255, 255, 255, 0.06);
+        background: var(--nx-soft);
+        border: 1px solid var(--nx-border);
     }
 
     .nx-cov-block strong {
-        color: var(--nx-cyan);
+        color: var(--nx-primary);
     }
 
     .nx-sim-row {
         padding: 0.45rem 0;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        border-bottom: 1px solid #eef2f7;
         font-size: 0.82rem;
     }
 
@@ -398,6 +427,15 @@
         border-bottom: none;
     }
 
+    .nx-os-panel {
+        font-size: 0.8rem;
+        line-height: 1.45;
+        color: #333;
+        max-height: 280px;
+        overflow-y: auto;
+    }
+
+    /* Next actions */
     .nx-actions {
         margin-top: auto;
     }
@@ -412,18 +450,22 @@
     .nx-tab {
         padding: 0.4rem 0.75rem;
         border-radius: 999px;
-        border: 1px solid rgba(255, 255, 255, 0.15);
-        background: transparent;
-        color: #e8edf7;
+        border: 1px solid #cfe0f1;
+        background: #fff;
+        color: var(--nx-primary);
         font-size: 0.8rem;
         cursor: pointer;
-        transition: background 0.2s, border-color 0.2s;
+        transition: background 0.2s, color 0.2s;
     }
 
-    .nx-tab:hover,
+    .nx-tab:hover {
+        background: #eef4fb;
+    }
+
     .nx-tab.active {
-        background: rgba(124, 58, 237, 0.25);
-        border-color: rgba(167, 139, 250, 0.5);
+        background: var(--nx-primary);
+        border-color: var(--nx-primary);
+        color: #fff;
     }
 
     .nx-tab-pane {
@@ -432,8 +474,8 @@
         overflow: auto;
         padding: 0.6rem 0.7rem;
         border-radius: 10px;
-        background: rgba(2, 6, 23, 0.45);
-        border: 1px solid rgba(255, 255, 255, 0.06);
+        background: var(--nx-soft);
+        border: 1px solid var(--nx-border);
     }
 
     .nx-tab-pane.active {
@@ -443,9 +485,10 @@
     .nx-tab-pane pre {
         margin: 0;
         white-space: pre-wrap;
-        font-size: 0.78rem;
-        line-height: 1.45;
-        color: rgba(232, 237, 247, 0.88);
+        font-family: inherit;
+        font-size: 0.8rem;
+        line-height: 1.5;
+        color: var(--nx-text);
     }
 
     .nx-confirm {
@@ -459,18 +502,11 @@
         display: flex;
     }
 
+    /* Incident context form */
     .nx-form-card {
         padding: 0.85rem 1rem 1rem;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-        background: rgba(2, 6, 23, 0.35);
-    }
-
-    .nx-form-card h4 {
-        font-size: 0.82rem;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
-        color: rgba(232, 237, 247, 0.55);
-        margin: 0 0 0.65rem;
+        border-bottom: 1px solid #e9eef5;
+        background: var(--nx-soft);
     }
 
     .nx-form-grid {
@@ -488,9 +524,10 @@
     .nx-field label {
         display: block;
         font-size: 0.72rem;
+        font-weight: 600;
         text-transform: uppercase;
         letter-spacing: 0.04em;
-        color: rgba(232, 237, 247, 0.55);
+        color: var(--nx-primary);
         margin-bottom: 0.2rem;
     }
 
@@ -498,9 +535,6 @@
     .nx-field textarea {
         width: 100%;
         border-radius: 10px;
-        border: 1px solid rgba(255, 255, 255, 0.15);
-        background: rgba(2, 6, 23, 0.55);
-        color: #f1f5f9;
         padding: 0.45rem 0.6rem;
         font-size: 0.88rem;
     }
@@ -512,76 +546,49 @@
 
     .nx-run {
         margin-top: 0.65rem;
-        border: none;
         border-radius: 10px;
         padding: 0.5rem 1.2rem;
-        font-weight: 600;
-        color: #020617;
-        background: linear-gradient(120deg, var(--nx-cyan), #a78bfa);
-        cursor: pointer;
     }
 
-    .nx-run:disabled {
-        opacity: 0.55;
-        cursor: not-allowed;
-    }
-
-    .nx-pcap-choice {
+    /* Yes / no prompts */
+    .nx-pcap-choice,
+    .nx-ticket-confirm {
         display: none;
         padding: 0.65rem 1rem;
-        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        border-top: 1px solid #e9eef5;
         gap: 0.5rem;
         flex-wrap: wrap;
         align-items: center;
     }
 
-    .nx-pcap-choice.visible {
+    .nx-pcap-choice.visible,
+    .nx-ticket-confirm.visible {
         display: flex;
-    }
-
-    .nx-os-panel {
-        font-size: 0.8rem;
-        line-height: 1.45;
-        color: rgba(232, 237, 247, 0.82);
-        max-height: 280px;
-        overflow-y: auto;
     }
 
     .nx-btn {
         border-radius: 10px;
         padding: 0.45rem 1rem;
         font-weight: 600;
-        border: 1px solid rgba(255, 255, 255, 0.2);
+        border: 1px solid transparent;
         cursor: pointer;
         font-size: 0.88rem;
     }
 
     .nx-btn-yes {
-        background: rgba(52, 211, 153, 0.2);
-        border-color: rgba(52, 211, 153, 0.45);
-        color: #ecfdf5;
+        background: #e8f6ec;
+        border-color: #9fd8ae;
+        color: #1e7b34;
     }
 
     .nx-btn-no {
-        background: rgba(248, 113, 113, 0.12);
-        border-color: rgba(248, 113, 113, 0.35);
-        color: #fee2e2;
+        background: #fdecee;
+        border-color: #f1aeb5;
+        color: #b02a37;
     }
 
     footer {
         margin-top: 0 !important;
-    }
-    .nx-ticket-confirm {
-        display: none;
-        padding: 0.65rem 1rem;
-        border-top: 1px solid rgba(255, 255, 255, 0.08);
-        gap: 0.5rem;
-        flex-wrap: wrap;
-        align-items: center;
-    }
-
-    .nx-ticket-confirm.visible {
-        display: flex;
     }
 </style>
 {% endblock %}
@@ -590,11 +597,8 @@
 <div class="nexora-wrap">
     <div class="nx-shell" id="nxMainApp">
         <header class="nx-intro" role="region" aria-label="Nexora welcome">
-            <div class="nx-intro-icon"><i class="fas fa-robot"></i></div>
-            <div class="nx-intro-text">
-                <h1>Hi — I'm GNOC Assistant</h1>
-                <p><strong>Nexora</strong> is an AI-powered GNOC (Global Network Operations Center) assistant, designed to help telecom engineers monitor networks, analyze and validate the issues regarding network, roaming partner, maintenance, or customer-specific and provide actionable insights for faster troubleshooting and resolution.</p>
-            </div>
+            <h1><i class="fas fa-robot"></i>Hi — I'm GNOC Assistant</h1>
+            <p><strong>Nexora</strong> is an AI-powered assistant, designed to help GNOC engineers monitor networks, analyze and validate the issues and provide actionable insights for faster troubleshooting and resolution.</p>
         </header>
 
         <ol class="nx-pipeline" aria-label="How Nexora works">
@@ -608,8 +612,8 @@
         <div class="nx-layout">
             <div class="nx-panel">
                 <div class="nx-panel-head">
-                    <h3><i class="fas fa-comments me-2 text-info"></i>Nexora session</h3>
-                    <span class="badge bg-dark border border-secondary" id="nxPhasePill">phase: collect_context</span>
+                    <h3><i class="fas fa-comments me-2"></i>Nexora session</h3>
+                    <span class="nx-phase" id="nxPhasePill">phase: collect_context</span>
                 </div>
                 <div class="nx-form-card">
                     <h4><i class="fas fa-clipboard-list me-1"></i>Incident context</h4>
@@ -686,7 +690,7 @@
                     </div>
                     <div id="pane-pcap" class="nx-tab-pane active">
                         <p class="small text-secondary mb-2">Upload a PCAP / PCAPNG for diameter and mobility timelines.</p>
-                        <a class="btn btn-sm btn-outline-light" href="{{ url_for('pcap_analysis.pcap_home') }}"><i
+                        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('pcap_analysis.pcap_home') }}"><i
                                 class="fas fa-network-wired me-1"></i>Open PCAP Analyzer</a>
                         <a class="btn btn-sm btn-outline-secondary mt-2 d-block" href="{{ url_for('similarity.similarity_home') }}"><i
                                 class="fas fa-magnifying-glass me-1"></i>Similarity search</a>
@@ -844,7 +848,7 @@
 
     function renderSimilar(rows, ragError) {
         if (ragError) {
-            el.similar.innerHTML = "<span class='text-warning'>" + esc(ragError) + "</span>";
+            el.similar.innerHTML = "<span class='text-danger'>" + esc(ragError) + "</span>";
             return;
         }
         if (!rows || !rows.length) {
