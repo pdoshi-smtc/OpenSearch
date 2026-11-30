@@ -429,6 +429,7 @@
 
     .nx-sim-summary {
         color: var(--nx-text);
+        font-weight: 700;
         margin-top: 0.15rem;
     }
 
@@ -872,9 +873,10 @@
             return;
         }
         el.similar.innerHTML = rows.map(function (r) {
-            const sn = (r.resolution_snippet || "").slice(0, 220);
-            const snLabel = r.snippet_source === "last comment" ? "Last comment: " : "Past ticket context: ";
-            const snBlock = sn ? "<div class='nx-sim-snip'><strong>" + snLabel + "</strong>" + esc(sn) + (r.resolution_snippet && r.resolution_snippet.length > 220 ? "…" : "") + "</div>" : "";
+            // The past ticket's context (its description), not its last comment
+            const full = r.context || (r.snippet_source === "description" ? r.resolution_snippet : "") || "";
+            const sn = full.slice(0, 260);
+            const snBlock = sn ? "<div class='nx-sim-snip'><strong>Past ticket context: </strong>" + esc(sn) + (full.length > 260 ? "…" : "") + "</div>" : "";
             const keyHtml = /^https?:\/\//i.test(r.url || "")
                 ? "<a href='" + esc(r.url).replace(/'/g, "&#39;").replace(/"/g, "&quot;") + "' target='_blank' rel='noopener'>" + esc(String(r.issue_key)) + "</a>"
                 : esc(String(r.issue_key));

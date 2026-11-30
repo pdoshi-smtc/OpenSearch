@@ -606,9 +606,11 @@ def _format_similar_results(raw: Any, limit: int = 5) -> List[Dict[str, Any]]:
     for r in rows[:limit]:
         if not isinstance(r, dict):
             continue
-        # The last comment is usually how the ticket was fixed; fall back to the description.
+        # The last comment is usually how the ticket was fixed (used by the AI next steps);
+        # the description is the incident context shown to the engineer.
         last = (r.get("last_comment") or "").strip()
         snippet = (last or r.get("description") or "")[:420]
+        context = " ".join((r.get("description") or "").split())[:420]
         out.append(
             {
                 "issue_key": r.get("issue_key") or r.get("key") or "—",
@@ -621,6 +623,7 @@ def _format_similar_results(raw: Any, limit: int = 5) -> List[Dict[str, Any]]:
                 or "",
                 "resolution_snippet": snippet,
                 "snippet_source": "last comment" if last else "description",
+                "context": context,
             }
         )
     return out
