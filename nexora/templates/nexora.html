@@ -30,42 +30,24 @@
         display: none !important;
     }
 
-    .nx-start {
-        max-width: 560px;
-        margin: 0 auto;
-        padding: 3rem 1.25rem 4rem;
-        text-align: left;
+    .nx-intro {
+        margin-bottom: 1.25rem;
+        max-width: 900px;
     }
 
-    .nx-start h1 {
-        margin: 0 0 1rem;
+    .nx-intro h1 {
+        margin: 0 0 0.6rem;
         font-size: 1.75rem;
         font-weight: 700;
         color: #f8fafc;
         line-height: 1.3;
     }
 
-    .nx-start p {
-        margin: 0 0 0.85rem;
+    .nx-intro p {
+        margin: 0;
         color: rgba(232, 237, 247, 0.82);
         font-size: 0.95rem;
         line-height: 1.55;
-    }
-
-    .nx-start .nx-enter {
-        margin-top: 1.75rem;
-        padding: 0.55rem 1.35rem;
-        font-weight: 600;
-        font-size: 0.95rem;
-        color: #020617;
-        background: linear-gradient(120deg, var(--nx-cyan), #a78bfa);
-        border: none;
-        border-radius: 10px;
-        cursor: pointer;
-    }
-
-    .nx-start .nx-enter:hover {
-        filter: brightness(1.05);
     }
 
     .nx-shell {
@@ -536,13 +518,12 @@
 
 {% block content %}
 <div class="nexora-wrap">
-    <div class="nx-start" id="nxStartScreen" role="region" aria-label="Nexora welcome">
-        <h1>Hi — I'm GNOC Assistant</h1>
-        <p><strong>Nexora</strong> is an AI-powered GNOC (Global Network Operations Center) assistant, designed to help telecom engineers monitor networks, analyze and validate the issues regarding network, roaming partner, maintenance, or customer-specific and provide actionable insights for faster troubleshooting and resolution.</p>
-        <button type="button" class="nx-enter" id="nxEnterBtn">Start session</button>
-    </div>
+    <div class="nx-shell" id="nxMainApp">
+        <div class="nx-intro" role="region" aria-label="Nexora welcome">
+            <h1>Hi — I'm GNOC Assistant</h1>
+            <p><strong>Nexora</strong> is an AI-powered GNOC (Global Network Operations Center) assistant, designed to help telecom engineers monitor networks, analyze and validate the issues regarding network, roaming partner, maintenance, or customer-specific and provide actionable insights for faster troubleshooting and resolution.</p>
+        </div>
 
-    <div class="nx-shell nx-hidden" id="nxMainApp">
         <div class="nx-hero">
             <div>
                 <span class="nx-badge"><i class="fas fa-shield-halved"></i> GNOC Advance Assistant · TINA</span>
@@ -685,9 +666,7 @@
     };
 
     const el = {
-        startScreen:   document.getElementById("nxStartScreen"),
         mainApp:       document.getElementById("nxMainApp"),
-        enterBtn:      document.getElementById("nxEnterBtn"),
         chat:          document.getElementById("nxChatLog"),
         input:         document.getElementById("nxInput"),
         send:          document.getElementById("nxSend"),
@@ -1039,10 +1018,8 @@
         });
     });
 
+    // The assistant opens directly (no separate welcome screen / Start session step).
     function enterMain() {
-        el.startScreen.classList.add("nx-hidden");
-        el.startScreen.setAttribute("aria-hidden", "true");
-        el.mainApp.classList.remove("nx-hidden");
         appendMessage("assistant", "Hi — I'm **Nexora**. Fill **any one** of tinyId, country, network, sponsor, or what you see — I'll validate **coverage data.json**, count **lost-service events**, match **Jira**, and drop **JSM + status** drafts in the tabs.");
         el.tinyId.focus();
         updateRunEnabled();
@@ -1053,7 +1030,7 @@
         inp.addEventListener("change", updateRunEnabled);
     });
 
-    el.enterBtn.addEventListener("click", enterMain);
+    enterMain();
 })();
 </script>
 {% endblock %}
