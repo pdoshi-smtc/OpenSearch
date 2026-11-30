@@ -162,6 +162,97 @@ def window_summary(by_type: List[List[Any]], q: ActiveDeviceQuery) -> Dict[str, 
     }
 
 
+# Keynotes query: the GNOC "unique ICCIDs + top 10 ICCIDs" query over the whole incident window,
+# plus breakdowns used to fill the ticket key notes (VPLMN share, countries, device types, ...).
+KEYNOTE_TRAFFIC_TYPES = [            # index prefix -> traffic type shown in the key notes
+    ("radius-", "Radius"), ("hlr-hpe-notif-diameter-", "Diameter"), ("hlr-hpe-notif-sigtran-", "Sigtran"),
+    ("ussd-", "USSD"), ("vssf-", "VSSF"), ("sms-", "SMS"), ("mss-", "MSS"),
+]
+
+
+def build_keynotes_body(q: ActiveDeviceQuery) -> Dict[str, Any]:
+    c = load_config()["active_device_count"]
+    iccid = load_config()["opensearch"]["iccid_field"]
+    ts = load_config()["opensearch"]["timestamp_field"]
+    unique = {"unique": {"cardinality": {"field": iccid, "precision_threshold": 40000}}}
+
+    def by(field: str, size: int) -> Dict[str, Any]:
+        return {"terms": {"field": field, "size": size}, "aggs": unique}
+
+    return {
+        "size": 0,
+        "track_total_hits": False,
+        "query": _active_filter(q),
+        "aggs": {
+            "total_unique_iccid_count": {"cardinality": {"field": iccid, "precision_threshold": 40000}},
+            "top_10_unique_iccids": {
+                "terms": {"field": iccid, "size": 10, "order": {"_key": "asc"}},
+                "aggs": {
+                    "country_name": {"terms": {"field": "doc.country_name.keyword", "size": 1}},
+                    "vplmn": {"terms": {"field": "doc.vplmn.keyword", "size": 1}},
+                    "roaming_partner": {"terms": {"field": c["roaming_partner_field"], "size": 1}},
+                    "service_type": {"terms": {"field": c["service_type_field"], "size": 1}},
+                },
+            },
+            "vplmns": by(c["vplmn_field"], 20),
+            "countries": by("doc.country_name.keyword", 20),
+            "roaming_partners": by(c["roaming_partner_field"], 10),
+            "customers": by("doc.customer_name.keyword", 10),
+            "service_types": by(c["service_type_field"], 50),
+            "procedures": {"terms": {"field": "doc.procedure.keyword", "size": 10}},
+            "indices": {"terms": {"field": "_index", "size": 50}},
+            "first_event": {"min": {"field": ts}},
+            "last_event": {"max": {"field": ts}},
+        },
+    }
+
+
+def keynotes_devtools_text(q: ActiveDeviceQuery) -> str:
+    return f"GET {load_config()['active_device_count']['indices']}/_search\n" + json.dumps(build_keynotes_body(q), indent=2)
+
+
+def parse_keynotes(res: Dict[str, Any], q: ActiveDeviceQuery) -> Dict[str, Any]:
+    """Raw keynote facts from the keynotes query response."""
+    a = res.get("aggregations", {})
+
+    def rows(name: str) -> List[List[Any]]:
+        return [[b["key"], int(b.get("unique", {}).get("value", b.get("doc_count", 0)))]
+                for b in a.get(name, {}).get("buckets", []) if str(b.get("key", "")).strip()]
+
+    def first(b: Dict[str, Any], name: str) -> str:
+        bk = b.get(name, {}).get("buckets", [])
+        return bk[0]["key"] if bk else ""
+
+    traffic: List[str] = []
+    for b in a.get("indices", {}).get("buckets", []):
+        t = next((label for prefix, label in KEYNOTE_TRAFFIC_TYPES if b["key"].startswith(prefix)), b["key"])
+        if t not in traffic:
+            traffic.append(t)
+
+    def ts(name: str) -> str:
+        v = a.get(name, {})
+        return (v.get("value_as_string") or "")[:19] if v.get("value") is not None else ""
+
+    return {
+        "window_utc": [q.start.strftime("%Y-%m-%d %H:%M"), q.end.strftime("%Y-%m-%d %H:%M")],
+        "result_value": q.result_value,
+        "total_unique_iccids": int(a.get("total_unique_iccid_count", {}).get("value", 0)),
+        "sample_iccids": [{"iccid": b["key"], "country": first(b, "country_name"), "vplmn": first(b, "vplmn"),
+                           "roaming_partner": first(b, "roaming_partner"), "service_type": first(b, "service_type")}
+                          for b in a.get("top_10_unique_iccids", {}).get("buckets", [])],
+        "vplmns": rows("vplmns"),
+        "countries": rows("countries"),
+        "roaming_partners": rows("roaming_partners"),
+        "customers": rows("customers"),
+        "service_types": rows("service_types"),
+        "procedures": [b["key"] for b in a.get("procedures", {}).get("buckets", []) if b.get("key")],
+        "traffic_types": traffic,
+        "first_event_utc": ts("first_event"),
+        "last_event_utc": ts("last_event"),
+        "devtools": keynotes_devtools_text(q),
+    }
+
+
 def compare_active(today: Dict[str, Any], q: ActiveDeviceQuery,
                    baseline: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     """Impacted devices = |alert-window device count - same window one day earlier|."""
@@ -451,11 +542,21 @@ class BrowserBackend:
         with self.session() as send:
             return [self._impact(send, q) for q in qs]
 
-    def active_devices(self, q: ActiveDeviceQuery, baseline: Optional[ActiveDeviceQuery] = None) -> Dict[str, Any]:
+    def active_devices(self, q: ActiveDeviceQuery, baseline: Optional[ActiveDeviceQuery] = None,
+                       keynotes: Optional[ActiveDeviceQuery] = None) -> Dict[str, Any]:
+        """Impacted-device count, then (same Chrome session) the keynotes query if asked for.
+        A keynotes failure is recorded as keynotes_error and never loses the impacted count."""
         with self.session() as send:
             today = self._window(send, q)
             before = self._window(send, baseline) if baseline else None
-        return compare_active(today, q, before)
+            out = compare_active(today, q, before)
+            if keynotes is not None:
+                try:
+                    out["keynotes"] = parse_keynotes(
+                        send(load_config()["active_device_count"]["indices"], build_keynotes_body(keynotes)), keynotes)
+                except OpenSearchError as e:
+                    out["keynotes_error"] = str(e)[:300]
+        return out
 
     @staticmethod
     def _window(send, q: ActiveDeviceQuery) -> Dict[str, Any]:

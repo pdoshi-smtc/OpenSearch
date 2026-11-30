@@ -1244,7 +1244,9 @@ def interact():
     jsm_summary = f"[GNOC] {alert_msg[:120] if alert_msg else (vplmn or 'Network') + ' - ' + symptoms[:60]}"
     impacted_line = (f"Impacted devices: {impacted_devices['impacted_devices']}\n\n"
                      if impacted_devices else "")
-    jsm_description = f"""{impacted_line}{impacted_block}
+    keynotes_block = (f"--- Key notes ---\n{impacted_devices['keynotes_text']}\n\n"
+                      if impacted_devices and impacted_devices.get("keynotes_text") else "")
+    jsm_description = f"""{keynotes_block}{impacted_line}{impacted_block}
 
 --- Coverage ---
 {cov_narrative[:800]}

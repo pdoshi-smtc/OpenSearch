@@ -191,18 +191,31 @@ def impacted_devices_for_alert(alert: dict, mode: str = "browser") -> Dict[str, 
         return {"ok": False, "error": "the alert has no VPLMN or start time"}
     start_dt = datetime.strptime(facts.start_time_utc, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
     try:
-        active, msg = compute_active_devices(get_backend(mode), facts, start_dt)
+        active, msg = compute_active_devices(get_backend(mode), facts, start_dt, alert_end_utc(alert))
     except OpenSearchError as e:
         return {"ok": False, "error": str(e)}
     active["severity"] = severity.classify(active["impacted_devices"])
     return {"ok": True, "active_devices": active, "summary": msg,
+            "keynotes_text": active.get("keynotes_text", ""), "keynotes_error": active.get("keynotes_error", ""),
             "markdown": active_devices_markdown(active)}
 
 
-def compute_active_devices(backend, facts, start_dt: datetime):
+def alert_end_utc(alert: dict) -> Optional[datetime]:
+    """When a closed JSM alert ended (its last update), or None while it is still open."""
+    if str(alert.get("status", "")).lower() != "closed" or not alert.get("updatedAt"):
+        return None
+    try:
+        return datetime.fromtimestamp(int(alert["updatedAt"]) / 1000, tz=timezone.utc)
+    except (TypeError, ValueError):
+        return None
+
+
+def compute_active_devices(backend, facts, start_dt: datetime, end_dt: Optional[datetime] = None):
     """GNOC impacted-device count: ACTIVE SIMs with the alert's error on the VPLMN, from
     minutes_before_alert before to minutes_after_alert after the alert start, compared with the
-    same window one day earlier. Returns (active_devices dict, one-line summary)."""
+    same window one day earlier. Then the keynotes query over the incident window (alert start -
+    minutes_before_alert until the alert end, or now while open; at most keynotes_max_hours).
+    Returns (active_devices dict, one-line summary)."""
     cfg = load_config()["active_device_count"]
     alert = start_dt.replace(tzinfo=None)
     now = datetime.now(timezone.utc).replace(tzinfo=None, microsecond=0)
@@ -215,7 +228,16 @@ def compute_active_devices(backend, facts, start_dt: datetime):
     baseline = (ActiveDeviceQuery(**{**aq.__dict__, "start": aq.start - timedelta(days=1),
                                      "end": aq.end - timedelta(days=1)})
                 if cfg.get("compare_previous_day", True) else None)
-    active = backend.active_devices(aq, baseline)
+    kn_end = end_dt.astimezone(timezone.utc).replace(tzinfo=None, microsecond=0) if end_dt else now
+    kn_end = max(min(kn_end, now, aq.start + timedelta(hours=float(cfg.get("keynotes_max_hours", 24)))), aq.end)
+    kq = ActiveDeviceQuery(**{**aq.__dict__, "end": kn_end})
+    active = backend.active_devices(aq, baseline, kq)
+    if active.get("keynotes"):
+        active["keynotes"]["ongoing"] = end_dt is None
+        try:
+            active["keynotes_text"] = keynotes_text(active["keynotes"], facts)
+        except Exception as e:  # noqa: BLE001 - formatting must never lose the impacted count
+            active["keynotes_error"] = f"could not format the key notes: {e}"
     aw = active["alert_window"]
     msg = (f"{active['impacted_devices']} impacted ACTIVE devices with {aq.result_value} on {facts.vplmn}: "
            f"{aw['total_devices']} in {aw['window_utc'][0]}–{aw['window_utc'][1][11:]} UTC")
@@ -224,6 +246,75 @@ def compute_active_devices(backend, facts, start_dt: datetime):
         msg += (f", {pw['total_devices']} in the same window a day earlier "
                 f"(|{aw['total_devices']} - {pw['total_devices']}| = {active['impacted_devices']}).")
     return active, msg
+
+
+_TYPE_SHORT = {"ESSENTIALS": "ES", "ADVANCED": "ADV"}
+
+
+def _approx(n: int) -> str:
+    return f"{round(n / 1000, 1):g}k" if n >= 1000 else str(n)
+
+
+def _names(rows, limit: int = 6) -> str:
+    names = [str(k) for k, _ in rows]
+    return ", ".join(names[:limit]) + (f" (+{len(names) - limit} more)" if len(names) > limit else "")
+
+
+def _parse_ts(s: str) -> Optional[datetime]:
+    try:
+        return datetime.fromisoformat(s[:19])
+    except (TypeError, ValueError):
+        return None
+
+
+def keynotes_text(kn: Dict[str, Any], facts) -> str:
+    """The ticket key notes in the GNOC format (plain text, one 'Label: value' per line)."""
+    import re
+    vsum = sum(n for _, n in kn["vplmns"]) or 1
+    vplmn = ", ".join(f"{k} ({'<1' if 0 < n * 100 / vsum < 1 else round(n * 100 / vsum)}%)"
+                      for k, n in kn["vplmns"][:8]) or facts.vplmn
+    families: Dict[str, int] = {}
+    for t, n in kn["service_types"]:
+        m = re.match(r"[A-Za-z]+", t)
+        fam = (m.group(0) if m else t).upper()
+        families[fam] = families.get(fam, 0) + n
+    fam_txt = ", ".join(f"approx. {f}-{n}" for f, n in sorted(families.items(), key=lambda x: -x[1]))
+    total = kn["total_unique_iccids"]
+
+    first, last = _parse_ts(kn.get("first_event_utc", "")), _parse_ts(kn.get("last_event_utc", ""))
+    first, last = (d.replace(second=0) if d else None for d in (first, last))  # match the shown HH:MM
+    fmt = lambda d: d.strftime("%Y-%m-%d %H:%M") + " UTC"
+    start_txt = fmt(first) if first else "n/a"
+    end_txt = (fmt(last) if last else "n/a") + (" (ongoing, last failure seen)" if kn.get("ongoing") else "")
+    duration = "n/a"
+    if first and last:
+        h, m = divmod(int((last - first).total_seconds() // 60), 60)
+        duration = (f"{h} hour{'s' if h != 1 else ''} " if h else "") + f"{m} minute{'s' if m != 1 else ''}"
+
+    sample = ""
+    if kn["sample_iccids"]:
+        s = kn["sample_iccids"][0]
+        st = s.get("service_type", "")
+        m = re.match(r"([A-Za-z]+)(.*)", st)
+        short = (_TYPE_SHORT.get(m.group(1).upper(), m.group(1)) + m.group(2)) if m else st
+        sample = s["iccid"] + (f" ({short})" if short else "")
+
+    lines = [
+        f"Customer: {_names(kn['customers'], 5)}",
+        f"Error Type: {(kn.get('result_value') or facts.error_type or '').replace('-', ' ')}",
+        f"Traffic Procedure: {', '.join(p.upper() for p in kn['procedures']) or 'n/a'}",
+        f"Traffic type: {', '.join(kn['traffic_types']) or 'n/a'}",
+        f"Roaming Partner: {_names(kn['roaming_partners'], 5) or 'n/a'}",
+        f"Device Type: {', '.join(t for t, _ in kn['service_types']) or 'n/a'}",
+        f"VPLMN: {vplmn}",
+        f"Country: {_names(kn['countries'], 8) or 'n/a'}",
+        f"Start Time: {start_txt}",
+        f"End Time: {end_txt}",
+        f"Duration: {duration}",
+        f"Device Count: approx. {_approx(total)}" + (f" ({fam_txt})" if fam_txt else ""),
+        f"Sample ICCID: {sample or 'n/a'}",
+    ]
+    return "\n\n".join(lines)
 
 
 def active_devices_markdown(ad: Dict[str, Any]) -> str:
@@ -244,6 +335,12 @@ def active_devices_markdown(ad: Dict[str, Any]) -> str:
                       + (" (fewer failing than the day before)" if ad["count_difference"] < 0 else "") + "."]
     if ad.get("severity"):
         lines += ["", f"Severity from impacted devices: {ad['severity']['display']}"]
+    if ad.get("keynotes_text"):
+        kn = ad["keynotes"]
+        lines += ["", f"## Key notes (incident window {kn['window_utc'][0]} – {kn['window_utc'][1]} UTC)", "",
+                  ad["keynotes_text"]]
+    elif ad.get("keynotes_error"):
+        lines += ["", f"_(Key notes not available: {ad['keynotes_error'][:200]})_"]
     return "\n".join(lines)
 
 

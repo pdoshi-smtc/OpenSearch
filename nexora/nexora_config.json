@@ -43,6 +43,7 @@
     "minutes_before_alert": 10,
     "minutes_after_alert": 10,
     "compare_previous_day": true,
+    "keynotes_max_hours": 24,
     "sim_status_field": "doc.sim_status",
     "sim_status_value": "ACTIVE",
     "vplmn_field": "doc.vplmn.keyword",
