@@ -17,6 +17,13 @@ def to_adf(text):
         lines = [ln for ln in block.split("\n")]
         if not "".join(lines).strip():
             continue
+        if all(ln.startswith("- ") for ln in lines if ln.strip()):
+            # "- item" lines -> a Jira bullet list (no blank lines between the points)
+            content.append({"type": "bulletList", "content": [
+                {"type": "listItem", "content": [{"type": "paragraph",
+                                                  "content": [{"type": "text", "text": ln[2:].strip()}]}]}
+                for ln in lines if ln.strip()]})
+            continue
         para = []
         for i, line in enumerate(lines):
             if i:

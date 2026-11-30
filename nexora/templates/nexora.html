@@ -730,7 +730,9 @@
     function formatAssistantText(text) {
         if (!text) return "";
         let h = esc(text);
+        h = h.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s"]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
         h = h.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+        h = h.replace(/^- /gm, "• ");
         return h.replace(/\n/g, "<br>");
     }
 

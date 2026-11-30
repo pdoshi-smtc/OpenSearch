@@ -446,7 +446,7 @@ def keynotes_text(inv: Dict[str, Any], facts) -> str:
         f"Impacted devices: {impacted}",
         f"Sample ICCID: {', '.join(x['iccid'] for x in d['sample_iccids'][:2]) or 'n/a'}",
     ]
-    return "Keynotes as Follows:\n\n" + "\n\n".join(lines)
+    return "Keynotes as Follows:\n\n" + "\n".join("- " + ln for ln in lines)
 
 
 def investigation_markdown(inv: Dict[str, Any]) -> str:

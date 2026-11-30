@@ -914,8 +914,15 @@ def interact():
             print("JSM Ticket Created:", status_code, response_text)
 
             if status_code in (200, 201):
+                try:
+                    ticket_key = json.loads(response_text).get("key", "")
+                except ValueError:
+                    ticket_key = ""
+                jira_base = (os.getenv("JIRA_BASE_URL_TICKET") or "").rstrip("/")
+                ticket_ref = (f"[{ticket_key}]({jira_base}/browse/{ticket_key})" if ticket_key and jira_base
+                              else ticket_key)
                 ticket_msg = (
-                    "✅ **JSM ticket created successfully.**\n\n"
+                    f"✅ **JSM ticket created successfully{' ' + ticket_ref if ticket_ref else ''}**\n\n"
                     f"**Summary:** {last_jsm_summary}\n\n"
                     "The full lost-service analysis has been added to the ticket description."
                 )
