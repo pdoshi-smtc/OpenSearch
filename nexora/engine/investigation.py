@@ -313,6 +313,24 @@ def investigate(send: Callable, result_value: str, alert: datetime, facts, alert
         field = s["fields"]["roaming_partner" if facts.target_type == "roaming_partner" else "vplmn"]
         culprit = {"match_phrase": {field: facts.vplmn}} if facts.vplmn else None
         culprit_txt = f"the alert's {'roaming partner' if facts.target_type == 'roaming_partner' else 'VPLMN'} = {facts.vplmn}"
+    # Minute precision: the culprit's per-minute counts around the 10-minute spike give the exact
+    # first and last minute (what the engineer reads off the graph).
+    if not spike.get("fallback"):
+        own = lines.get(verdict["side"], {}).get(verdict["name"], {}).get("det") if verdict["name"] else total_det
+        if own and own.get("run"):
+            lo, hi = start - BUCKET, min(now, end + BUCKET)
+            hist = {"date_histogram": {"field": s["ts"], "fixed_interval": "1m", "min_doc_count": 0,
+                                       "extended_bounds": {"min": _fmt(lo), "max": _fmt(hi)}}}
+            body = {"size": 0, "track_total_hits": False,
+                    "query": _filters(s, result_value, lo, hi, culprit), "aggs": {"m": hist}}
+            minutes = _series(send(idx, body).get("aggregations", {}).get("m", {}))
+            per_min = own["normal"] / 10
+            thr = max(s["ratio"] * per_min, per_min + s["min_inc"] / 10)
+            hot = [t for t, v in minutes if v >= thr]
+            if hot:
+                start, end = hot[0], hot[-1] + timedelta(minutes=1)
+                spike.update({"start": start, "end": end, "duration_min": int((end - start).total_seconds() // 60),
+                              "precision": "1 minute"})
     c_body = drilldown_body(s, result_value, start, end, culprit)
     c = send(idx, c_body).get("aggregations", {})
     d_body = drilldown_body(s, result_value, start - timedelta(days=1), end - timedelta(days=1), culprit, full=False)
