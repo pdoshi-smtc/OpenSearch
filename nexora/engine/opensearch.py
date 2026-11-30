@@ -17,7 +17,7 @@ import urllib.request
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 from urllib.parse import quote, urlparse
 
 from .settings import load_config, root_path
@@ -159,168 +159,6 @@ def window_summary(by_type: List[List[Any]], q: ActiveDeviceQuery) -> Dict[str, 
         "by_service_type": sorted(by_type, key=lambda x: -x[1]),
         "window_utc": [q.start.strftime("%Y-%m-%d %H:%M"), q.end.strftime("%Y-%m-%d %H:%M")],
         "devtools": active_devtools_text(q),
-    }
-
-
-# Keynotes query: the GNOC "unique ICCIDs + top 10 ICCIDs" query over the whole incident window,
-# plus breakdowns used to fill the ticket key notes (VPLMN share, countries, device types, ...).
-KEYNOTE_TRAFFIC_TYPES = [            # index prefix -> traffic type shown in the key notes
-    ("radius-", "Radius"), ("hlr-hpe-notif-diameter-", "Diameter"), ("hlr-hpe-notif-sigtran-", "Sigtran"),
-    ("ussd-", "USSD"), ("vssf-", "VSSF"), ("sms-", "SMS"), ("mss-", "MSS"),
-]
-
-
-def build_keynotes_body(q: ActiveDeviceQuery) -> Dict[str, Any]:
-    c = load_config()["active_device_count"]
-    iccid = load_config()["opensearch"]["iccid_field"]
-    ts = load_config()["opensearch"]["timestamp_field"]
-    unique = {"unique": {"cardinality": {"field": iccid, "precision_threshold": 40000}}}
-
-    def by(field: str, size: int) -> Dict[str, Any]:
-        return {"terms": {"field": field, "size": size}, "aggs": unique}
-
-    # Query: only ACTIVE + the error (and the time window) -> the key-notes Device Count.
-    # The VPLMN / partner filter applies only inside "target", which fills the other key-note lines.
-    filters = _active_filter(q)["bool"]["filter"]
-    target_filter, query_filters = filters[1], [filters[0], filters[2], filters[3]]
-    return {
-        "size": 0,
-        "track_total_hits": False,
-        "query": {"bool": {"filter": query_filters}},
-        "aggs": {
-            "device_count": {"cardinality": {"field": iccid, "precision_threshold": 40000}},
-            "device_count_by_type": by(c["service_type_field"], 100),
-            "target": {"filter": target_filter, "aggs": {
-            "total_unique_iccid_count": {"cardinality": {"field": iccid, "precision_threshold": 40000}},
-            "top_10_unique_iccids": {
-                "terms": {"field": iccid, "size": 10, "order": {"_key": "asc"}},
-                "aggs": {
-                    "country_name": {"terms": {"field": "doc.country_name.keyword", "size": 1}},
-                    "vplmn": {"terms": {"field": "doc.vplmn.keyword", "size": 1}},
-                    "roaming_partner": {"terms": {"field": c["roaming_partner_field"], "size": 1}},
-                    "service_type": {"terms": {"field": c["service_type_field"], "size": 1}},
-                },
-            },
-            "vplmns": by(c["vplmn_field"], 20),
-            "countries": by("doc.country_name.keyword", 20),
-            "roaming_partners": by(c["roaming_partner_field"], 10),
-            "customers": by("doc.customer_name.keyword", 10),
-            "service_types": by(c["service_type_field"], 50),
-            "procedures": {"terms": {"field": "doc.procedure.keyword", "size": 10}},
-            "indices": {"terms": {"field": "_index", "size": 50}},
-            "first_event": {"min": {"field": ts}},
-            "last_event": {"max": {"field": ts}},
-            }},
-        },
-    }
-
-
-def keynotes_devtools_text(q: ActiveDeviceQuery) -> str:
-    return f"GET {load_config()['active_device_count']['indices']}/_search\n" + json.dumps(build_keynotes_body(q), indent=2)
-
-
-def parse_keynotes(res: Dict[str, Any], q: ActiveDeviceQuery) -> Dict[str, Any]:
-    """Raw keynote facts from the keynotes query response."""
-    top = res.get("aggregations", {})
-    a = top.get("target", {})          # the alert's VPLMN / partner only
-
-    def rows(name: str, aggs: Optional[Dict[str, Any]] = None) -> List[List[Any]]:
-        a = aggs if aggs is not None else top.get("target", {})
-        return [[b["key"], int(b.get("unique", {}).get("value", b.get("doc_count", 0)))]
-                for b in a.get(name, {}).get("buckets", []) if str(b.get("key", "")).strip()]
-
-    def first(b: Dict[str, Any], name: str) -> str:
-        bk = b.get(name, {}).get("buckets", [])
-        return bk[0]["key"] if bk else ""
-
-    traffic: List[str] = []
-    for b in a.get("indices", {}).get("buckets", []):
-        t = next((label for prefix, label in KEYNOTE_TRAFFIC_TYPES if b["key"].startswith(prefix)), b["key"])
-        if t not in traffic:
-            traffic.append(t)
-
-    def ts(name: str) -> str:
-        v = a.get(name, {})
-        return (v.get("value_as_string") or "")[:19] if v.get("value") is not None else ""
-
-    return {
-        "window_utc": [q.start.strftime("%Y-%m-%d %H:%M"), q.end.strftime("%Y-%m-%d %H:%M")],
-        "result_value": q.result_value,
-        "total_unique_iccids": int(a.get("total_unique_iccid_count", {}).get("value", 0)),
-        # Device Count: ACTIVE + error only (all VPLMNs / partners)
-        "device_count": int(top.get("device_count", {}).get("value", 0)),
-        "device_count_by_type": rows("device_count_by_type", top),
-        "sample_iccids": [{"iccid": b["key"], "country": first(b, "country_name"), "vplmn": first(b, "vplmn"),
-                           "roaming_partner": first(b, "roaming_partner"), "service_type": first(b, "service_type")}
-                          for b in a.get("top_10_unique_iccids", {}).get("buckets", [])],
-        "vplmns": rows("vplmns"),
-        "countries": rows("countries"),
-        "roaming_partners": rows("roaming_partners"),
-        "customers": rows("customers"),
-        "service_types": rows("service_types"),
-        "procedures": [b["key"] for b in a.get("procedures", {}).get("buckets", []) if b.get("key")],
-        "traffic_types": traffic,
-        "first_event_utc": ts("first_event"),
-        "last_event_utc": ts("last_event"),
-        "devtools": keynotes_devtools_text(q),
-    }
-
-
-# Fault side (VPLMN vs roaming partner): Lost-Service EVENTS on ACTIVE SIMs, no VPLMN/partner filter,
-# top VPLMNs split by roaming partner, in the alert window and in the same window one day earlier.
-@dataclass
-class FaultSideQuery:
-    indices: str
-    result_value: str
-    start: datetime
-    end: datetime
-    vplmns: Optional[List[str]] = None   # baseline: count exactly these VPLMNs (the alert window's top N)
-
-
-def build_fault_body(q: FaultSideQuery) -> Dict[str, Any]:
-    c = load_config()["active_device_count"]
-    f = load_config().get("fault_side", {})
-    top = int(f.get("top_vplmns", 10))
-    vplmn_terms: Dict[str, Any] = {"field": c["vplmn_field"], "size": top}
-    if q.vplmns is not None:
-        vplmn_terms = {"field": c["vplmn_field"], "size": max(len(q.vplmns), 1), "include": q.vplmns or ["-"]}
-    partners = {"terms": {"field": c["roaming_partner_field"], "size": int(f.get("partners_per_vplmn", 20))}}
-    return {
-        "size": 0,
-        "track_total_hits": True,
-        "query": {"bool": {"filter": [
-            {"match_phrase": {c["sim_status_field"]: c["sim_status_value"]}},
-            {"match_phrase": {c["result_field"]: q.result_value}},
-            {"range": {load_config()["opensearch"]["timestamp_field"]: {"gte": _fmt(q.start), "lte": _fmt(q.end)}}},
-        ]}},
-        "aggs": {
-            "by_vplmn": {"terms": vplmn_terms, "aggs": {"by_partner": partners}},
-            "by_partner": {"terms": {"field": c["roaming_partner_field"], "size": 100}},
-            "timeline": {"date_histogram": {"field": load_config()["opensearch"]["timestamp_field"],
-                                            "fixed_interval": f.get("timeline_interval", "1m"),
-                                            "min_doc_count": 0,
-                                            "extended_bounds": {"min": _fmt(q.start), "max": _fmt(q.end)}}},
-        },
-    }
-
-
-def fault_devtools_text(q: FaultSideQuery) -> str:
-    return f"GET {q.indices}/_search\n" + json.dumps(build_fault_body(q), indent=2)
-
-
-def parse_fault(res: Dict[str, Any], q: FaultSideQuery) -> Dict[str, Any]:
-    a = res.get("aggregations", {})
-    total = res.get("hits", {}).get("total", {})
-    return {
-        "window_utc": [q.start.strftime("%Y-%m-%d %H:%M"), q.end.strftime("%Y-%m-%d %H:%M")],
-        "total_events": total.get("value", 0) if isinstance(total, dict) else int(total or 0),
-        "vplmns": {b["key"]: {"count": b["doc_count"],
-                              "partners": {p["key"]: p["doc_count"] for p in b.get("by_partner", {}).get("buckets", [])}}
-                   for b in a.get("by_vplmn", {}).get("buckets", [])},
-        "partners": {b["key"]: b["doc_count"] for b in a.get("by_partner", {}).get("buckets", [])},
-        "timeline": [[(b.get("key_as_string") or "")[:16], b["doc_count"]]
-                     for b in a.get("timeline", {}).get("buckets", [])],
-        "devtools": fault_devtools_text(q),
     }
 
 
@@ -614,31 +452,15 @@ class BrowserBackend:
             return [self._impact(send, q) for q in qs]
 
     def active_devices(self, q: ActiveDeviceQuery, baseline: Optional[ActiveDeviceQuery] = None,
-                       keynotes: Optional[ActiveDeviceQuery] = None,
-                       fault: Optional[FaultSideQuery] = None) -> Dict[str, Any]:
-        """Impacted-device count, then (same Chrome session) the keynotes and fault-side queries if
-        asked for. Their failures are recorded as keynotes_error / fault_error and never lose the count."""
+                       extra: Optional[Callable[[Callable], Dict[str, Any]]] = None) -> Dict[str, Any]:
+        """Impacted-device count, then extra(send) in the same Chrome session (the investigation).
+        extra handles its own errors; its result is merged into the returned dict."""
         with self.session() as send:
-            out_fault: Dict[str, Any] = {}
-            if fault is not None:
-                try:
-                    now = parse_fault(send(fault.indices, build_fault_body(fault)), fault)
-                    day = timedelta(days=1)
-                    bq = FaultSideQuery(fault.indices, fault.result_value, fault.start - day, fault.end - day,
-                                        vplmns=list(now["vplmns"]))
-                    out_fault = {"fault_raw": {"now": now, "before": parse_fault(send(bq.indices, build_fault_body(bq)), bq)}}
-                except OpenSearchError as e:
-                    out_fault = {"fault_error": str(e)[:300]}
             today = self._window(send, q)
             before = self._window(send, baseline) if baseline else None
             out = compare_active(today, q, before)
-            if keynotes is not None:
-                try:
-                    out["keynotes"] = parse_keynotes(
-                        send(load_config()["active_device_count"]["indices"], build_keynotes_body(keynotes)), keynotes)
-                except OpenSearchError as e:
-                    out["keynotes_error"] = str(e)[:300]
-            out.update(out_fault)
+            if extra is not None:
+                out.update(extra(send))
         return out
 
     @staticmethod

@@ -43,7 +43,6 @@
     "minutes_before_alert": 10,
     "minutes_after_alert": 10,
     "compare_previous_day": true,
-    "keynotes_max_hours": 24,
     "sim_status_field": "doc.sim_status",
     "sim_status_value": "ACTIVE",
     "vplmn_field": "doc.vplmn.keyword",
@@ -56,14 +55,19 @@
     }
   },
 
-  "fault_side": {
-    "_comment": "VPLMN side vs roaming partner side. Lost-Service events on ACTIVE SIMs (no VPLMN filter) in the alert window vs the same window yesterday, for the top_vplmns VPLMNs split by roaming partner. Something has 'increased' when it has at least min_increase more events AND at least min_ratio x yesterday. One VPLMN / partner is the cause when it carries at least 'concentration' of the total increase.",
-    "top_vplmns": 10,
-    "partners_per_vplmn": 20,
-    "min_increase": 50,
-    "min_ratio": 2.0,
+  "investigation": {
+    "_comment": "Lost-Service investigation (nexora/engine/investigation.py). ACTIVE + error, top_entities VPLMNs / roaming partners / customers around the alert, 10-minute counts over lookback_hours before the alert. Normal = median of a line before the alert; a 10-min bucket is a spike when it is >= normal + spike_mad_factor x MAD, >= spike_min_ratio x normal and >= normal + spike_min_increase_per_10min. The spike must touch alert - spike_search_minutes_before_alert .. alert + spike_search_minutes_after_alert. One entity is the cause when it carries >= concentration of the extra errors. Device count = culprit devices in the spike period minus the same period yesterday.",
+    "top_entities": 10,
+    "customer_field": "doc.customer_name.keyword",
+    "lookback_hours": 24,
+    "timeline_after_hours": 8,
+    "spike_search_minutes_before_alert": 60,
+    "spike_search_minutes_after_alert": 30,
+    "spike_mad_factor": 4,
+    "spike_min_ratio": 2.0,
+    "spike_min_increase_per_10min": 30,
     "concentration": 0.8,
-    "timeline_interval": "1m"
+    "neighbour_size_factor": 2.0
   },
 
   "chrome": {
