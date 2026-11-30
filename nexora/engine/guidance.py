@@ -61,6 +61,55 @@ def similarity_query(facts, inv: Optional[Dict[str, Any]]) -> str:
     return "\n".join(x for x in [head, tail, base] if x)
 
 
+def _and(names: List[str]) -> str:
+    names = [str(n) for n in names if str(n).strip()]
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1] if names else ""
+
+
+def _is_lost_service(facts, inv) -> bool:
+    return "lost" in ((inv or {}).get("result_value") or facts.error_type or "").lower()
+
+
+def ticket_summary(facts, inv: Optional[Dict[str, Any]], default: str) -> str:
+    """JSM ticket summary. Lost-Service with a roaming-partner fault -> 'via <partner>'; with a single
+    VPLMN -> 'via <VPLMN>'. Anything else keeps the default."""
+    if inv and _is_lost_service(facts, inv) and inv["verdict"]["side"] in ("roaming_partner", "vplmn"):
+        return f"Alert: Drop in active data sessions via {inv['verdict']['name']}"
+    return default
+
+
+def ticket_intro(facts, inv: Optional[Dict[str, Any]]) -> str:
+    """Opening paragraph of the JSM ticket: the alert, then what the OpenSearch investigation found."""
+    from datetime import datetime
+    try:
+        when = datetime.strptime(facts.start_time_utc, "%Y-%m-%dT%H:%M:%SZ").strftime("%b %d, %Y at %H:%M UTC")
+    except (TypeError, ValueError):
+        when = facts.created_readable or "the alert time"
+    msg = (facts.message or "").split(" | ")[0].strip()
+    prio = f"{facts.priority} " if facts.priority else ""
+    text = f'On {when}, GNOC received the {prio}Kibana alert "{msg}".'
+    if not inv:
+        return text
+    d, v, sp = inv["details"], inv["verdict"], inv["spike"]
+    top = lambda rows, n: [k for k, _ in sorted(rows, key=lambda x: -x[1])[:n]]
+    customers, vplmns, partners = top(d["customers"], 5), top(d["vplmns"], 5), top(d["roaming_partners"], 3)
+    what = ("a drop in active data sessions (Lost Service)" if _is_lost_service(facts, inv)
+            else f"an increase in {inv.get('result_value') or facts.error_type} errors")
+    parts = []
+    if customers:
+        parts.append(f"for customers including {_and(customers)}")
+    if vplmns:
+        parts.append(f"through {'VPLMN' if len(vplmns) == 1 else 'VPLMNs'} {_and(vplmns)}")
+    if partners:
+        parts.append(f"via {'roaming partner' if len(partners) == 1 else 'roaming partners'} {_and(partners)}")
+    window = f"between {sp['start'].strftime('%H:%M')} and {sp['end'].strftime('%H:%M')} UTC"
+    text += f" GNOC investigated in OpenSearch and found {what} {window}" + (", " + ", ".join(parts) if parts else "") + "."
+    side_txt = {"roaming_partner": "roaming partner (MVNO) side", "vplmn": "VPLMN side", "customer": "customer side"}
+    if v["side"] in side_txt:
+        text += f" The issue is on the {side_txt[v['side']]}: {v['name']}."
+    return text
+
+
 def action_query(facts, inv: Optional[Dict[str, Any]]) -> str:
     """Alert-pattern text for the Alert_Action_Mapping knowledge base, using the real fault side."""
     err = (inv or {}).get("result_value") or facts.error_type or "Lost-Service"

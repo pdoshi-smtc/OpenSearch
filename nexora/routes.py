@@ -1275,32 +1275,23 @@ def interact():
     )
 
     # ── Pre-build JSM ticket content (sent to browser; created only on confirm) ─
-    jsm_summary = f"[GNOC] {alert_msg[:120] if alert_msg else (vplmn or 'Network') + ' - ' + symptoms[:60]}"
-    impacted_line = (f"Impacted devices: {impacted_devices['impacted_devices']}\n\n"
-                     if impacted_devices else "")
-    keynotes_block = (f"--- Key notes ---\n{impacted_devices['keynotes_text']}\n\n"
-                      if impacted_devices and impacted_devices.get("keynotes_text") else "")
-    jsm_description = f"""{keynotes_block}{impacted_line}{impacted_block}
+    # Facts only: what the alert said, what the investigation found, the key notes.
+    # Suggestions (next steps, similar tickets, status page) stay in the chat, not in the ticket.
+    default_summary = f"[GNOC] {alert_msg[:120] if alert_msg else (vplmn or 'Network') + ' - ' + symptoms[:60]}"
+    jsm_summary = guidance.ticket_summary(facts, inv, default_summary) if facts else default_summary
+    keynotes_text = (impacted_devices or {}).get("keynotes_text") or ""
+    if facts:
+        jsm_description = guidance.ticket_intro(facts, inv)
+        jsm_description += ("\n\nKey notes:\n\n" + keynotes_text) if keynotes_text else (
+            f"\n\nImpacted devices: not available ({impacted_error[:200] or 'investigation did not run'}).")
+        jsm_description += f"\n\nAlert tinyId: {tiny_id}"
+    else:
+        jsm_description = f"""{symptoms}
 
---- Coverage ---
-{cov_narrative[:800]}
-
---- Similar Jira Tickets ---
-{res_hint[:600]}
-
---- Action Plan ---
-{action_plan[:2500]}
-
---- Suggested Status Page ---
-{(status_page["template_id"] + " " + status_page["family"] + " " + status_page["severity"] + ": " + status_page["title"]
-  + "".join(chr(10) + "Also: " + a["template_id"] + " " + a["title"] for a in status_page.get("also") or []))
- if status_page else "none"}
-
-TinyId: {tiny_id}
+TinyId: {tiny_id or 'n/a'}
 Country: {country}
 Network / VPLMN: {vplmn}
-Sponsor: {sponsor}
-""".strip()
+Sponsor: {sponsor}""".strip()
 
     # ── Update session ────────────────────────────────────────────────────────
     last_tiny          = tiny_id
