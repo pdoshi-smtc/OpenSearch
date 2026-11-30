@@ -253,7 +253,7 @@ def active_devices_markdown(ad: Dict[str, Any]) -> str:
         lines += ["", f"Severity from impacted devices: {ad['severity']['display']}"]
     lines += ["", investigation.investigation_markdown(inv)]
     if ad.get("keynotes_text"):
-        lines += ["", "## Key notes", "", ad["keynotes_text"]]
+        lines += ["", ad["keynotes_text"]]
     if ad.get("investigation_error"):
         lines += ["", f"_({ad['investigation_error'][:200]})_"]
     return "\n".join(lines)

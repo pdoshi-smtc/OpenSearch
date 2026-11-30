@@ -1282,7 +1282,7 @@ def interact():
     keynotes_text = (impacted_devices or {}).get("keynotes_text") or ""
     if facts:
         jsm_description = guidance.ticket_intro(facts, inv)
-        jsm_description += ("\n\nKey notes:\n\n" + keynotes_text) if keynotes_text else (
+        jsm_description += ("\n\n" + keynotes_text) if keynotes_text else (
             f"\n\nImpacted devices: not available ({impacted_error[:200] or 'investigation did not run'}).")
         jsm_description += f"\n\nAlert tinyId: {tiny_id}"
     else:

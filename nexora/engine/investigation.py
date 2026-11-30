@@ -102,7 +102,7 @@ def drilldown_body(s, result_value, start, end, culprit: Optional[Dict], full: b
         aggs.update({
             "vplmns": by(s["fields"]["vplmn"], 20),
             "roaming_partners": by(s["fields"]["roaming_partner"], 10),
-            "customers": by(s["fields"]["customer"], 10),
+            "customers": by(s["fields"]["customer"], 11),   # 10 shown + 1 to know whether to add "etc."
             "countries": by("doc.country_name.keyword", 20),
             "procedures": {"terms": {"field": "doc.procedure.keyword", "size": 10}},
             "indices": {"terms": {"field": "_index", "size": 100}},
@@ -420,38 +420,33 @@ def _dur(minutes: int) -> str:
 
 
 def keynotes_text(inv: Dict[str, Any], facts) -> str:
-    d, dev, sp, v = inv["details"], inv["devices"], inv["spike"], inv["verdict"]
-    vrows = sorted(d["vplmns"], key=lambda x: -x[1])
-    vsum = sum(n for _, n in vrows) or 1
-    vplmn = ", ".join(f"{k} ({'<1' if 0 < n * 100 / vsum < 1 else round(n * 100 / vsum)}%)"
-                      for k, n in vrows[:8]) + (f" (+{len(vrows) - 8} more)" if len(vrows) > 8 else "")
-    vplmn = vplmn or facts.vplmn
-    sample = ""
-    if d["sample_iccids"]:
-        x = d["sample_iccids"][0]
-        m = re.match(r"([A-Za-z]+)(.*)", x["service_type"] or "")
-        short = (_TYPE_SHORT.get(m.group(1).upper(), m.group(1)) + m.group(2)) if m else ""
-        sample = x["iccid"] + (f" ({short})" if short else "")
-    fam = _families(dev["by_type_final"])
-    t = lambda dt: dt.strftime("%Y-%m-%d %H:%M") + " UTC"
+    """Ticket key notes in the GNOC format (one 'Label: value' per line, as in past tickets)."""
+    d, dev, sp = inv["details"], inv["devices"], inv["spike"]
+    by_n = lambda rows: [str(k) for k, _ in sorted(rows, key=lambda x: -x[1])]
+    customers = by_n(d["customers"])
+    vplmns = by_n(d["vplmns"])[:10] or [facts.vplmn]
+    countries = by_n(d["countries"])[:3]
+    when = lambda dt: dt.strftime("%H:%M UTC, %b %d, %Y")
+    # GNOC counts both the first and the last minute (04:01 - 04:21 = 21 minutes)
+    minutes = sp["duration_min"] + (0 if sp.get("fallback") else 1)
+    n = dev["final"]
+    impacted = f"{round(n / 1000, 1):g}K" if n >= 1000 else str(n)
     lines = [
-        f"Customer: {_names(sorted(d['customers'], key=lambda x: -x[1]), 5)}",
+        "Customer: " + (", ".join(customers[:10]) + (", etc." if len(customers) > 10 else "") or "n/a"),
         f"Error Type: {inv['result_value'].replace('-', ' ')}",
-        f"Traffic Procedure: {', '.join(p.upper() for p in d['procedures']) or 'n/a'}",
+        f"Traffic Procedure: {', '.join(d['procedures']) or 'n/a'}",
         f"Traffic type: {', '.join(d['traffic_types']) or 'n/a'}",
-        f"Roaming Partner: {_names(d['roaming_partners'], 5) or 'n/a'}",
-        f"Device Type: {_names(sorted(d['service_types'], key=lambda x: -x[1]), 8) or 'n/a'}",
-        f"VPLMN: {vplmn}",
-        f"Country: {_names(d['countries'], 8) or 'n/a'}",
-        f"Start Time: {t(sp['start'])}",
-        f"End Time: {t(sp['end'])}" + (" (ongoing)" if sp.get("ongoing") else ""),
-        f"Duration: {_dur(sp['duration_min'])}" + (" (no spike found: alert window)" if sp.get("fallback") else ""),
-        f"Device Count: approx. {_approx(dev['final'])}" + (f" ({fam})" if fam else "")
-        + f" = {dev['raw']} in this period - {dev['normal']} in the same period yesterday",
-        f"Sample ICCID: {sample or 'n/a'}",
-        f"Fault Side: {SIDE_LABEL[v['side']]}" + (f" ({v['name']})" if v["name"] else "") + f" - {v['reason']}",
+        f"Roaming Partner: {', '.join(by_n(d['roaming_partners'])[:5]) or 'n/a'}",
+        f"Device Type: {', '.join(by_n(d['service_types'])[:4]) or 'n/a'}",
+        f"VPLMN: {', '.join(vplmns)}.",
+        f"Country: {', '.join(c.strip() for c in countries) or 'n/a'}.",
+        f"Start Time: {when(sp['start'])}",
+        f"End Time: {when(sp['end'])}" + (" (ongoing)" if sp.get("ongoing") else ""),
+        f"Duration: {_dur(minutes)}." + (" (no spike found: alert window)" if sp.get("fallback") else ""),
+        f"Impacted devices: {impacted}",
+        f"Sample ICCID: {', '.join(x['iccid'] for x in d['sample_iccids'][:2]) or 'n/a'}",
     ]
-    return "\n\n".join(lines)
+    return "Keynotes as Follows:\n\n" + "\n\n".join(lines)
 
 
 def investigation_markdown(inv: Dict[str, Any]) -> str:
