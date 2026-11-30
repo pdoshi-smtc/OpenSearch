@@ -425,7 +425,7 @@ def keynotes_text(inv: Dict[str, Any], facts) -> str:
     by_n = lambda rows: [str(k) for k, _ in sorted(rows, key=lambda x: -x[1])]
     customers = by_n(d["customers"])
     vplmns = by_n(d["vplmns"])[:10] or [facts.vplmn]
-    countries = by_n(d["countries"])[:3]
+    countries = by_n(d["countries"])[:5]
     when = lambda dt: dt.strftime("%H:%M UTC, %b %d, %Y")
     # GNOC counts both the first and the last minute (04:01 - 04:21 = 21 minutes)
     minutes = sp["duration_min"] + (0 if sp.get("fallback") else 1)
@@ -437,7 +437,7 @@ def keynotes_text(inv: Dict[str, Any], facts) -> str:
         f"Traffic Procedure: {', '.join(d['procedures']) or 'n/a'}",
         f"Traffic type: {', '.join(d['traffic_types']) or 'n/a'}",
         f"Roaming Partner: {', '.join(by_n(d['roaming_partners'])[:5]) or 'n/a'}",
-        f"Device Type: {', '.join(by_n(d['service_types'])[:4]) or 'n/a'}",
+        f"Device Type: {', '.join(by_n(d['service_types'])[:5]) or 'n/a'}",
         f"VPLMN: {', '.join(vplmns)}.",
         f"Country: {', '.join(c.strip() for c in countries) or 'n/a'}.",
         f"Start Time: {when(sp['start'])}",
