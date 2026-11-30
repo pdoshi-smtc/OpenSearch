@@ -1300,6 +1300,21 @@ Country: {country}
 Network / VPLMN: {vplmn}
 Sponsor: {sponsor}""".strip()
 
+    # Right panel "Next actions": the ticket exactly as it will be created, and the suggested page
+    templates["jsm"] = f"Summary: {jsm_summary}\n\n{jsm_description}"
+    if status_page:
+        sp_lines = [f"{status_page['template_id']} · {status_page['family']} · {status_page['severity']}"
+                    f"  (by {status_page['picked_by']})"]
+        if status_page.get("reason"):
+            sp_lines += ["", status_page["reason"]]
+        sp_lines += ["", f"Title: {status_page['title']}", "", status_page["full_body"].strip()]
+        for a in status_page.get("also") or []:
+            sp_lines += ["", "─" * 40, f"Also publish {a['template_id']} · {a['family']} · {a['severity']}",
+                         "", f"Title: {a['title']}", "", a["full_body"].strip()]
+        if status_page.get("unfilled_placeholders"):
+            sp_lines += ["", "Fill before publishing: " + ", ".join(status_page["unfilled_placeholders"])]
+        templates["status_page"] = "\n".join(sp_lines)
+
     # ── Update session ────────────────────────────────────────────────────────
     last_tiny          = tiny_id
     last_country       = country
