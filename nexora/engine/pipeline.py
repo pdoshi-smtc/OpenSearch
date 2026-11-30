@@ -15,7 +15,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
 from . import alerts as alerts_mod
-from . import investigation, severity, template_ai, templates
+from . import guidance, investigation, severity, template_ai, templates
 from .opensearch import (ImpactQuery, NotLoggedInError, OpenSearchError,
                          active_result_value, devtools_text, get_backend, window_for)
 from .settings import load_config
@@ -343,10 +343,27 @@ def _finish(result, step, facts, impact, jsm_ticket, use_ai, country) -> Dict[st
                  + (f" {rec['note']}" if rec.get("note") else ""))
     result["template_source"] = templates.template_source()
 
-    # Next steps from Alert_Action_Mapping (verify, impact, escalation, closure) --
+    # Similar past GNOC tickets: alert + investigation findings (see guidance.py) ---------------
+    inv = (result.get("active_devices") or {}).get("investigation")
+    result["similarity_query"] = guidance.similarity_query(facts, inv)
+    try:
+        from similarity_search.routes import get_rag_engine
+        result["similar_tickets"] = get_rag_engine().search_similar_tickets_advanced(
+            result["similarity_query"], top_k=5, search_type="fusion", max_days_back=400)["results"]
+        sim = result["similar_tickets"]
+        step("similar_tickets", "ok" if sim else "warn",
+             f"{len(sim)} similar GNOC tickets, closest {sim[0]['issue_key']}." if sim
+             else "No similar GNOC tickets in the past year.")
+    except Exception as e:  # noqa: BLE001
+        log.warning("Similar-ticket search failed: %s", e)
+        result["similar_tickets"] = []
+        step("similar_tickets", "warn", f"Similar-ticket search unavailable ({str(e)[:160]}).")
+
+    # Next steps: the Alert_Action_Mapping playbook for the pattern the investigation found,
+    # its escalation rules evaluated on the measured errors / duration, plus past tickets --------
     try:
         from similarity_search import knowledge_base
-        result["next_steps"] = knowledge_base.search_actions(kb_query, top_k=3)
+        result["next_steps"] = knowledge_base.search_actions(guidance.action_query(facts, inv), top_k=3)
         if result["next_steps"]:
             hit = result["next_steps"][0]
             step("next_steps", "ok", f"Matched {hit['pattern_id']} {hit['category']}")
@@ -356,20 +373,17 @@ def _finish(result, step, facts, impact, jsm_ticket, use_ai, country) -> Dict[st
         log.warning("Next-step lookup failed: %s", e)
         result["next_steps"] = []
         step("next_steps", "warn", f"Knowledge base unavailable ({str(e)[:160]}).")
-
-    # Similar past GNOC tickets --------------------------------------------------
-    try:
-        from similarity_search.routes import get_rag_engine
-        result["similar_tickets"] = get_rag_engine().search_similar_tickets_advanced(
-            kb_query, top_k=5, search_type="fusion", max_days_back=400)["results"]
-        sim = result["similar_tickets"]
-        step("similar_tickets", "ok" if sim else "warn",
-             f"{len(sim)} similar GNOC tickets, closest {sim[0]['issue_key']}." if sim
-             else "No similar GNOC tickets in the past year.")
-    except Exception as e:  # noqa: BLE001
-        log.warning("Similar-ticket search failed: %s", e)
-        result["similar_tickets"] = []
-        step("similar_tickets", "warn", f"Similar-ticket search unavailable ({str(e)[:160]}).")
+    sim_fmt = [{"issue_key": t.get("issue_key"), "summary": t.get("summary", ""),
+                "resolution_snippet": (t.get("last_comment") or t.get("description") or "")[:420],
+                "snippet_source": "last comment" if t.get("last_comment") else "description"}
+               for t in result["similar_tickets"]]
+    sev_check = ((result.get("active_devices") or {}).get("severity") or {}).get("display", "")
+    sugg = guidance.suggest(facts, inv, result["next_steps"], sim_fmt, sev_check, use_ai=use_ai)
+    result["suggested_steps"] = sugg["steps"]
+    result["suggested_by"] = sugg["by"]
+    result["suggested_summary"] = sugg.get("summary", "")
+    step("suggested_steps", "ok" if sugg["by"] != "rules" or not use_ai else "warn",
+         f"Next steps written by {sugg['by']}." + (f" {sugg['note']}" if sugg.get("note") else ""))
 
     # 7. Approval gate --------------------------------------------------------
     step("approval", "pending", "Draft only. A GNOC engineer must review and publish it on Statuspage.")
@@ -420,6 +434,10 @@ def to_markdown(r: Dict[str, Any]) -> str:
                   f"_{rec['reason']}_", "", f"**{rec['title']}**", "", rec["body"]]
         if rec.get("unfilled_placeholders"):
             lines += ["", "Fill before publishing: " + ", ".join(rec["unfilled_placeholders"])]
+    if r.get("suggested_steps"):
+        lines += ["", guidance.next_steps_markdown(r["suggested_steps"], r.get("suggested_by", ""),
+                                                   r.get("suggested_summary", ""))
+                  .replace("**Nexora — suggested next steps:**", "## Nexora — suggested next steps")]
     ns = r.get("next_steps") or []
     if ns:
         top = ns[0]

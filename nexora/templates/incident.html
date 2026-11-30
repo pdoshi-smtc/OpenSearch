@@ -222,9 +222,16 @@
   const safeUrl = (u) => /^https?:\/\//i.test(u || "") ? u : "";
 
   function renderKb(r) {
-    const ns = r.next_steps || [], sim = r.similar_tickets || [];
-    $("kbCard").classList.toggle("d-none", !ns.length && !sim.length);
+    const ns = r.next_steps || [], sim = r.similar_tickets || [], st = r.suggested_steps || [];
+    $("kbCard").classList.toggle("d-none", !ns.length && !sim.length && !st.length);
     let html = "";
+    const ICON = {done: "✅", required: "🔴", not_required: "⚪", todo: "▫", info: "ℹ"};
+    if (st.length) {
+      html += `<h6>Nexora — suggested next steps <span class="muted">${r.suggested_by ? "(by " + esc(r.suggested_by) + ")" : ""}</span></h6>`
+        + (r.suggested_summary ? `<div class="muted mb-1">${esc(r.suggested_summary)}</div>` : "") + st.map(s =>
+        `<div class="ns-block"><b>${ICON[s.status] || "-"} ${esc(s.step)}:</b> <span class="ns-text">${esc(s.text)}</span></div>`).join("")
+        + `<details class="mb-2"><summary class="muted">Matched playbook details</summary>`;
+    }
     if (ns.length) {
       const top = ns[0];
       html += `<div class="mb-2"><b>${esc(top.pattern_id)}</b> · ${esc(top.category)}
@@ -234,6 +241,7 @@
       if (ns.length > 1) html += `<div class="muted mb-3">Other close patterns: ${ns.slice(1).map(h =>
         `${esc(h.pattern_id)} (${esc(h.category)})`).join(", ")}</div>`;
     }
+    if (st.length) html += `</details>`;
     if (sim.length) {
       html += `<h6 class="mt-2">Similar past GNOC tickets</h6>` + sim.map(t => {
         const url = safeUrl(t.url);

@@ -10,6 +10,7 @@ from datetime import datetime, timedelta
 from collections import Counter
 from typing import Any, Dict, List, Optional, Tuple
 from .jsm_ticket import create_jsm_ticket
+from .engine import guidance
 
 from flask import Blueprint, render_template, request, jsonify
 
@@ -1231,11 +1232,33 @@ def interact():
         "product_versions_top": cov_report.get("product_versions_top", [])[:8],
     }
 
-    # ── RAG / Jira ────────────────────────────────────────────────────────────
-    pq = build_rag_query(symptoms, vplmn, sponsor, country, networks)
+    # ── Similar tickets, then next steps (both built on the investigation) ─────
+    # 1. Similarity search with the alert + the investigation's findings (fault side, culprit,
+    #    VPLMNs, partners, customers, duration, devices) instead of the raw alert text.
+    # 2. Next steps from the Alert_Action_Mapping knowledge base (past alerts and their playbooks),
+    #    matched on the pattern the investigation found, with its escalation rules evaluated.
+    facts = None
+    if alert:
+        from .engine import alerts as alerts_engine
+        facts = alerts_engine.extract_alert_facts(alert)
+    inv = (impacted_devices or {}).get("investigation")
+    pq = guidance.similarity_query(facts, inv) if facts else build_rag_query(symptoms, vplmn, sponsor, country, networks)
     similar_incidents, rag_error = rag_search(pq)
-    res_hint    = resolution_from_similar(similar_incidents)
-    action_plan = build_nexora_action_plan(opensearch_report, cov_report, similar_incidents)
+    res_hint = resolution_from_similar(similar_incidents)
+    if facts:
+        try:
+            from similarity_search import knowledge_base
+            kb_actions = knowledge_base.search_actions(guidance.action_query(facts, inv), top_k=3)
+        except Exception as e:  # noqa: BLE001 - suggestions still work without the playbook
+            kb_actions = []
+            rag_error = (rag_error + "; " if rag_error else "") + f"knowledge base unavailable: {e}"
+        sev_display = ((impacted_devices or {}).get("severity") or {}).get("display", "")
+        sugg = guidance.suggest(facts, inv, kb_actions, similar_incidents, sev_display)
+        next_steps = sugg["steps"]
+        action_plan = guidance.next_steps_markdown(next_steps, sugg["by"], sugg.get("summary", ""), sugg.get("note", ""))
+    else:
+        next_steps = []
+        action_plan = build_nexora_action_plan(opensearch_report, cov_report, similar_incidents)
 
     # ── Templates ─────────────────────────────────────────────────────────────
     templates = generate_templates(
@@ -1258,7 +1281,7 @@ def interact():
 {res_hint[:600]}
 
 --- Action Plan ---
-{action_plan[:600]}
+{action_plan[:2500]}
 
 TinyId: {tiny_id}
 Country: {country}
@@ -1322,6 +1345,8 @@ Sponsor: {sponsor}
         "templates":         templates,
         "opensearch_report": opensearch_report,
         "impacted_devices":  impacted_devices,
+        "next_steps":        next_steps,
+        "similarity_query":  pq,
         **session_payload(
             networks,
             os_narrative,

@@ -175,7 +175,9 @@ def attribute(lines: Dict[str, Dict[str, Dict]], period: Tuple[datetime, datetim
             det = ln["det"]
             spiking = bool(det["run"] and det["run"][0] < end and det["run"][1] > start)
             peak = max((v for t, v in ln["series"] if start <= t < end), default=0)
+            errors = sum(v for t, v in ln["series"] if start <= t < end)
             rows.append({"name": name, "normal": round(det["normal"], 1), "peak": peak, "spiking": spiking,
+                         "errors": errors,
                          "increase": round(_excess(ln["series"], det["normal"], start, end))})
         rows.sort(key=lambda r: -r["increase"])
         total = sum(r["increase"] for r in rows)
@@ -363,6 +365,17 @@ def investigate(send: Callable, result_value: str, alert: datetime, facts, alert
         "sample_iccids": [{"iccid": bk["key"], "service_type": (bk.get("service_type", {}).get("buckets") or [{}])[0].get("key", "")}
                           for bk in c.get("sample_iccids", {}).get("buckets", [])],
     }
+
+    # Lost-Service events of the culprit in the spike (10-minute buckets): used by the escalation rules
+    def _errors(dim, name):
+        ln = lines.get(dim, {}).get(name)
+        return sum(v for t, v in ln["series"] if start - BUCKET < t < end) if ln else None
+    if verdict["side"] in ("vplmn", "roaming_partner", "customer"):
+        result["culprit_errors"] = _errors(verdict["side"], verdict["name"])
+    elif verdict["side"] == "platform":
+        result["culprit_errors"] = sum(v for t, v in total if start - BUCKET < t < end)
+    else:
+        result["culprit_errors"] = _errors(alert_dim, facts.vplmn)
 
     # Cross-check with the alert
     own = lines.get(alert_dim, {}).get(facts.vplmn)
