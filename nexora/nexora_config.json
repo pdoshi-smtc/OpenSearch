@@ -94,6 +94,13 @@
     }
   },
 
+  "statuspage": {
+    "_comment": "Status page suggestion (nexora/engine/statuspage.py). One page per Smart Connectivity product family whose own impacted devices reach min_family_severity. multi_imsi_families (ADVANCED) fail over to another IMSI / partner, so they get no page when the fault side is in multi_imsi_failover_on (one roaming partner or one VPLMN), only for a core / platform fault.",
+    "multi_imsi_families": ["ADVANCED"],
+    "multi_imsi_failover_on": ["roaming_partner", "vplmn"],
+    "min_family_severity": "P3"
+  },
+
   "templates": {
     "_comment": "Status page template source. An .xlsx is used if present, otherwise the Confluence .doc export.",
     "search_paths": ["data/status_templates.xlsx", "Sub-Category+Templates.doc"]

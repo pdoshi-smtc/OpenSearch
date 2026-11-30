@@ -10,7 +10,7 @@ from datetime import datetime, timedelta
 from collections import Counter
 from typing import Any, Dict, List, Optional, Tuple
 from .jsm_ticket import create_jsm_ticket
-from .engine import guidance
+from .engine import guidance, statuspage
 
 from flask import Blueprint, render_template, request, jsonify
 
@@ -1256,8 +1256,16 @@ def interact():
         sugg = guidance.suggest(facts, inv, kb_actions, similar_incidents, sev_display)
         next_steps = sugg["steps"]
         action_plan = guidance.next_steps_markdown(next_steps, sugg["by"], sugg.get("summary", ""), sugg.get("note", ""))
+        # Status page template from the status-page knowledge base, chosen on the investigation
+        try:
+            status_page = statuspage.suggest(facts, inv, (impacted_devices or {}).get("severity") or {},
+                                             similar_incidents, rank_query=pq)
+        except Exception as e:  # noqa: BLE001 - never block the assistant on the template pick
+            status_page = None
+            rag_error = (rag_error + "; " if rag_error else "") + f"status page suggestion failed: {e}"
     else:
         next_steps = []
+        status_page = None
         action_plan = build_nexora_action_plan(opensearch_report, cov_report, similar_incidents)
 
     # ── Templates ─────────────────────────────────────────────────────────────
@@ -1282,6 +1290,11 @@ def interact():
 
 --- Action Plan ---
 {action_plan[:2500]}
+
+--- Suggested Status Page ---
+{(status_page["template_id"] + " " + status_page["family"] + " " + status_page["severity"] + ": " + status_page["title"]
+  + "".join(chr(10) + "Also: " + a["template_id"] + " " + a["title"] for a in status_page.get("also") or []))
+ if status_page else "none"}
 
 TinyId: {tiny_id}
 Country: {country}
@@ -1322,6 +1335,9 @@ Sponsor: {sponsor}
     reply_lines.append(res_hint)
     reply_lines.append("")
     reply_lines.append(action_plan)
+    if status_page:
+        reply_lines.append("")
+        reply_lines.append(statuspage.markdown(status_page))
 
     if rag_error:
         reply_lines.append(f"\n_(Jira engine note: {rag_error})_")
@@ -1346,6 +1362,7 @@ Sponsor: {sponsor}
         "opensearch_report": opensearch_report,
         "impacted_devices":  impacted_devices,
         "next_steps":        next_steps,
+        "status_page":       status_page,
         "similarity_query":  pq,
         **session_payload(
             networks,

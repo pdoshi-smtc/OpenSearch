@@ -15,7 +15,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
 from . import alerts as alerts_mod
-from . import guidance, investigation, severity, template_ai, templates
+from . import guidance, investigation, severity, statuspage, template_ai, templates
 from .opensearch import (ImpactQuery, NotLoggedInError, OpenSearchError,
                          active_result_value, devtools_text, get_backend, window_for)
 from .settings import load_config
@@ -316,7 +316,24 @@ def _finish(result, step, facts, impact, jsm_ticket, use_ai, country) -> Dict[st
         "jsm_ticket": jsm_ticket or "",
         "impact_duration": _fmt_duration(impact["duration_minutes"]) if "duration_minutes" in impact else "",
     }
-    if not sev["impacted"]:
+    inv_sp = (result.get("active_devices") or {}).get("investigation")
+    inv_sev = (result.get("active_devices") or {}).get("severity")
+    if inv_sp and inv_sev:
+        # Status page chosen on the investigation (fault side, product families, devices); see statuspage.py
+        try:
+            rec = statuspage.suggest(facts, inv_sp, inv_sev, [], jsm_ticket=jsm_ticket or "", use_ai=use_ai,
+                                     rank_query=guidance.similarity_query(facts, inv_sp))
+        except Exception as e:  # noqa: BLE001
+            rec = None
+            step("template", "warn", f"Status page suggestion failed ({str(e)[:160]}).")
+        result["recommendation"] = rec
+        if rec:
+            step("template", "warn" if rec.get("note") else "ok",
+                 f"{rec['template_id']} ({rec['family']}, {rec['severity']}) picked by {rec['picked_by']}"
+                 + (f"; also {', '.join(a['template_id'] for a in rec['also'])}" if rec.get("also") else "") + ".")
+        elif not inv_sev.get("impacted"):
+            step("template", "warn", "No impacted devices, so no customer notification is recommended.")
+    elif not sev["impacted"]:
         step("template", "warn", "No impacted ICCIDs, so no customer notification is recommended.")
         result["recommendation"] = None
     else:
