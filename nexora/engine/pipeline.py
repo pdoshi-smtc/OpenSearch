@@ -12,11 +12,11 @@ NEXORA end-to-end flow:
 import logging
 from dataclasses import asdict
 from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 from . import alerts as alerts_mod
 from . import severity, template_ai, templates
-from .opensearch import (ActiveDeviceQuery, ImpactQuery, NotLoggedInError, OpenSearchError,
+from .opensearch import (ActiveDeviceQuery, FaultSideQuery,ImpactQuery, NotLoggedInError, OpenSearchError,
                          active_result_value, devtools_text, get_backend, window_for)
 from .settings import load_config
 
@@ -231,11 +231,19 @@ def compute_active_devices(backend, facts, start_dt: datetime, end_dt: Optional[
     kn_end = end_dt.astimezone(timezone.utc).replace(tzinfo=None, microsecond=0) if end_dt else now
     kn_end = max(min(kn_end, now, aq.start + timedelta(hours=float(cfg.get("keynotes_max_hours", 24)))), aq.end)
     kq = ActiveDeviceQuery(**{**aq.__dict__, "end": kn_end})
-    active = backend.active_devices(aq, baseline, kq)
+    prof = alerts_mod.resolve_profile(facts.scope, facts.error_type) if facts.scope else None
+    fq = FaultSideQuery(indices=(prof or {}).get("indices") or cfg["indices"],
+                        result_value=aq.result_value, start=aq.start, end=aq.end)
+    active = backend.active_devices(aq, baseline, kq, fq)
+    if active.get("fault_raw"):
+        try:
+            active["fault_side"] = analyse_fault_side(active["fault_raw"]["now"], active["fault_raw"]["before"], facts)
+        except Exception as e:  # noqa: BLE001
+            active["fault_error"] = f"could not analyse the fault side: {e}"
     if active.get("keynotes"):
         active["keynotes"]["ongoing"] = end_dt is None
         try:
-            active["keynotes_text"] = keynotes_text(active["keynotes"], facts)
+            active["keynotes_text"] = keynotes_text(active["keynotes"], facts, active.get("fault_side"))
         except Exception as e:  # noqa: BLE001 - formatting must never lose the impacted count
             active["keynotes_error"] = f"could not format the key notes: {e}"
     aw = active["alert_window"]
@@ -267,7 +275,128 @@ def _parse_ts(s: str) -> Optional[datetime]:
         return None
 
 
-def keynotes_text(kn: Dict[str, Any], facts) -> str:
+def analyse_fault_side(now: Dict[str, Any], before: Dict[str, Any], facts) -> Dict[str, Any]:
+    """Is the Lost-Service increase on the VPLMN side or the roaming partner side?
+    now / before: parse_fault() results for the alert window and the same window a day earlier.
+    Counts are Lost-Service events on ACTIVE SIMs for the top VPLMNs, split by roaming partner."""
+    f = load_config().get("fault_side", {})
+    min_inc, ratio, conc = int(f.get("min_increase", 50)), float(f.get("min_ratio", 2.0)), float(f.get("concentration", 0.8))
+
+    def is_up(n: int, b: int) -> bool:
+        return n - b >= min_inc and n >= ratio * b
+
+    pairs: Dict[tuple, List[int]] = {}
+    vrows = []
+    for v, d in now["vplmns"].items():
+        b = before["vplmns"].get(v, {"count": 0, "partners": {}})
+        main = max(d["partners"].items(), key=lambda x: x[1])[0] if d["partners"] else ""
+        vrows.append({"vplmn": v, "now": d["count"], "before": b["count"], "change": d["count"] - b["count"],
+                      "increased": is_up(d["count"], b["count"]), "main_partner": main})
+        for p in set(d["partners"]) | set(b["partners"]):
+            pairs[(v, p)] = [d["partners"].get(p, 0), b["partners"].get(p, 0)]
+
+    inc_v: Dict[str, int] = {}
+    inc_p: Dict[str, int] = {}
+    p_now: Dict[str, int] = {}
+    p_before: Dict[str, int] = {}
+    for (v, p), (n, b) in pairs.items():
+        up = max(0, n - b)
+        inc_v[v] = inc_v.get(v, 0) + up
+        inc_p[p] = inc_p.get(p, 0) + up
+        p_now[p] = p_now.get(p, 0) + n
+        p_before[p] = p_before.get(p, 0) + b
+    prows = sorted(({"partner": p, "now": p_now[p], "before": p_before[p], "change": p_now[p] - p_before[p],
+                     "increased": is_up(p_now[p], p_before[p])} for p in p_now), key=lambda r: -r["change"])
+    total_up = sum(inc_v.values())
+    up_vplmns = [r["vplmn"] for r in vrows if r["increased"]]
+    up_partners = [r["partner"] for r in prows if r["increased"]]
+    top_v = max(inc_v, key=inc_v.get) if inc_v else ""
+    top_p = max(inc_p, key=inc_p.get) if inc_p else ""
+    v_share = inc_v.get(top_v, 0) / total_up if total_up else 0.0
+    p_share = inc_p.get(top_p, 0) / total_up if total_up else 0.0
+    pct = lambda x: f"{round(x * 100)}%"
+
+    side, name, reason = "inconclusive", "", ""
+    if total_up < min_inc or not (up_vplmns or up_partners):
+        side, reason = "none", (f"No significant Lost-Service increase on the top {len(vrows)} VPLMNs versus yesterday "
+                                f"(needs +{min_inc} events and {ratio:g}x).")
+    elif p_share >= conc and v_share >= conc:
+        # One VPLMN through one partner: look at their other traffic.
+        n, b = pairs.get((top_v, top_p), [0, 0])
+        v_other = (now["vplmns"][top_v]["count"] - n, before["vplmns"].get(top_v, {}).get("count", 0) - b)
+        p_other = (now["partners"].get(top_p, 0) - n, before["partners"].get(top_p, 0) - b)
+        v_ok = v_other[0] > 0 and not is_up(*v_other)
+        p_ok = p_other[0] > 0 and not is_up(*p_other)
+        base = f"The increase is {top_v} via {top_p} ({pct(v_share)} of it). "
+        if p_ok and not v_ok:
+            side, name = "vplmn", top_v
+            reason = base + f"{top_p} is normal on its other VPLMNs ({p_other[0]} events now, {p_other[1]} yesterday)."
+        elif v_ok and not p_ok:
+            side, name = "roaming_partner", top_p
+            reason = base + f"{top_v} is normal through its other partners ({v_other[0]} events now, {v_other[1]} yesterday)."
+        elif v_ok and p_ok:
+            side, name = "vplmn_partner_link", f"{top_v} ↔ {top_p}"
+            reason = base + f"Both {top_v} via other partners and {top_p} on other VPLMNs are normal: likely the link between them."
+        else:
+            name = f"{top_v} / {top_p}"
+            reason = base + f"{top_v} has no other partner traffic and {top_p} no other VPLMN traffic to compare with."
+    elif p_share >= conc and len(up_vplmns) >= 2:
+        side, name = "roaming_partner", top_p
+        reason = (f"Lost-Service increased on {len(up_vplmns)} VPLMNs ({', '.join(up_vplmns[:5])}); "
+                  f"{pct(p_share)} of the increase is via {top_p}.")
+    elif v_share >= conc and len(up_partners) >= 2:
+        side, name = "vplmn", top_v
+        reason = (f"Lost-Service increased on {top_v} through {len(up_partners)} roaming partners "
+                  f"({', '.join(up_partners[:5])}); {top_v} is {pct(v_share)} of the increase.")
+    elif len(up_vplmns) >= 2 and len(up_partners) >= 2:
+        side, name = "platform", "multiple VPLMNs and partners"
+        reason = (f"Increase spread over {len(up_vplmns)} VPLMNs and {len(up_partners)} partners "
+                  f"(largest: {top_v} {pct(v_share)}, {top_p} {pct(p_share)}): check our core / RADIUS / HLR side.")
+    else:
+        name = f"{top_v} / {top_p}"
+        reason = f"No clear concentration (largest VPLMN {top_v} {pct(v_share)}, largest partner {top_p} {pct(p_share)})."
+
+    # Onset: first minute in the alert window clearly above yesterday's average per minute.
+    buckets = now.get("timeline", [])
+    avg_before = before.get("total_events", 0) / max(len(before.get("timeline", [])) or len(buckets), 1)
+    per_min = min_inc / max(len(buckets), 1)
+    onset = next((t for t, n in buckets if n >= ratio * max(avg_before, 1) and n - avg_before >= per_min), "")
+
+    label = {"vplmn": "VPLMN side", "roaming_partner": "Roaming partner side", "vplmn_partner_link":
+             "VPLMN ↔ roaming partner link", "platform": "Our side (core / RADIUS / HLR)",
+             "none": "No significant increase", "inconclusive": "Inconclusive"}[side]
+    alert_says = ("roaming_partner" if facts.target_type == "roaming_partner" else "vplmn") if facts.vplmn else ""
+    mismatch = ""
+    if side in ("vplmn", "roaming_partner") and alert_says and (
+            side != alert_says or name.strip().lower() != facts.vplmn.strip().lower()):
+        mismatch = (f"The alert names {facts.vplmn} ({alert_says.replace('_', ' ')}), but the counts point to "
+                    f"{name} ({label.lower()}).")
+    return {"side": side, "label": label, "name": name, "reason": reason, "onset_utc": onset,
+            "mismatch": mismatch, "total_increase": total_up, "vplmns": vrows, "partners": prows[:10],
+            "window_utc": now["window_utc"], "baseline_utc": before["window_utc"],
+            "devtools": now["devtools"], "thresholds": {"min_increase": min_inc, "min_ratio": ratio,
+                                                        "concentration": conc}}
+
+
+def fault_side_markdown(fs: Dict[str, Any]) -> str:
+    lines = [f"## Fault side: **{fs['label']}**" + (f" — {fs['name']}" if fs["name"] else ""),
+             fs["reason"]]
+    if fs.get("onset_utc"):
+        lines.append(f"Onset: {fs['onset_utc'][11:16]} UTC")
+    if fs.get("mismatch"):
+        lines.append(f"⚠ {fs['mismatch']}")
+    lines += ["", f"Lost-Service events on ACTIVE SIMs, {fs['window_utc'][0]} – {fs['window_utc'][1][11:]} UTC "
+                  "vs the same window yesterday.", "",
+              "| VPLMN (top 10) | Now | Yesterday | Change | Main partner |", "|---|---|---|---|---|"]
+    lines += [f"| {r['vplmn']}{' ▲' if r['increased'] else ''} | {r['now']} | {r['before']} | {r['change']:+d} | "
+              f"{r['main_partner'] or '(none)'} |" for r in fs["vplmns"]]
+    lines += ["", "| Roaming partner (on these VPLMNs) | Now | Yesterday | Change |", "|---|---|---|---|"]
+    lines += [f"| {r['partner'] or '(none)'}{' ▲' if r['increased'] else ''} | {r['now']} | {r['before']} | {r['change']:+d} |"
+              for r in fs["partners"]]
+    return "\n".join(lines)
+
+
+def keynotes_text(kn: Dict[str, Any], facts, fault: Optional[Dict[str, Any]] = None) -> str:
     """The ticket key notes in the GNOC format (plain text, one 'Label: value' per line)."""
     import re
     vsum = sum(n for _, n in kn["vplmns"]) or 1
@@ -314,6 +443,9 @@ def keynotes_text(kn: Dict[str, Any], facts) -> str:
         f"Device Count: approx. {_approx(total)}" + (f" ({fam_txt})" if fam_txt else ""),
         f"Sample ICCID: {sample or 'n/a'}",
     ]
+    if fault:
+        lines.append(f"Fault Side: {fault['label']}" + (f" ({fault['name']})" if fault["name"] else "")
+                     + (f" - {fault['reason']}" if fault["side"] != "none" else ""))
     return "\n\n".join(lines)
 
 
@@ -335,6 +467,10 @@ def active_devices_markdown(ad: Dict[str, Any]) -> str:
                       + (" (fewer failing than the day before)" if ad["count_difference"] < 0 else "") + "."]
     if ad.get("severity"):
         lines += ["", f"Severity from impacted devices: {ad['severity']['display']}"]
+    if ad.get("fault_side"):
+        lines += ["", fault_side_markdown(ad["fault_side"])]
+    elif ad.get("fault_error"):
+        lines += ["", f"_(Fault-side check not available: {ad['fault_error'][:200]})_"]
     if ad.get("keynotes_text"):
         kn = ad["keynotes"]
         lines += ["", f"## Key notes (incident window {kn['window_utc'][0]} – {kn['window_utc'][1]} UTC)", "",

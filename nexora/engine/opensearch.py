@@ -253,6 +253,64 @@ def parse_keynotes(res: Dict[str, Any], q: ActiveDeviceQuery) -> Dict[str, Any]:
     }
 
 
+# Fault side (VPLMN vs roaming partner): Lost-Service EVENTS on ACTIVE SIMs, no VPLMN/partner filter,
+# top VPLMNs split by roaming partner, in the alert window and in the same window one day earlier.
+@dataclass
+class FaultSideQuery:
+    indices: str
+    result_value: str
+    start: datetime
+    end: datetime
+    vplmns: Optional[List[str]] = None   # baseline: count exactly these VPLMNs (the alert window's top N)
+
+
+def build_fault_body(q: FaultSideQuery) -> Dict[str, Any]:
+    c = load_config()["active_device_count"]
+    f = load_config().get("fault_side", {})
+    top = int(f.get("top_vplmns", 10))
+    vplmn_terms: Dict[str, Any] = {"field": c["vplmn_field"], "size": top}
+    if q.vplmns is not None:
+        vplmn_terms = {"field": c["vplmn_field"], "size": max(len(q.vplmns), 1), "include": q.vplmns or ["-"]}
+    partners = {"terms": {"field": c["roaming_partner_field"], "size": int(f.get("partners_per_vplmn", 20))}}
+    return {
+        "size": 0,
+        "track_total_hits": True,
+        "query": {"bool": {"filter": [
+            {"match_phrase": {c["sim_status_field"]: c["sim_status_value"]}},
+            {"match_phrase": {c["result_field"]: q.result_value}},
+            {"range": {load_config()["opensearch"]["timestamp_field"]: {"gte": _fmt(q.start), "lte": _fmt(q.end)}}},
+        ]}},
+        "aggs": {
+            "by_vplmn": {"terms": vplmn_terms, "aggs": {"by_partner": partners}},
+            "by_partner": {"terms": {"field": c["roaming_partner_field"], "size": 100}},
+            "timeline": {"date_histogram": {"field": load_config()["opensearch"]["timestamp_field"],
+                                            "fixed_interval": f.get("timeline_interval", "1m"),
+                                            "min_doc_count": 0,
+                                            "extended_bounds": {"min": _fmt(q.start), "max": _fmt(q.end)}}},
+        },
+    }
+
+
+def fault_devtools_text(q: FaultSideQuery) -> str:
+    return f"GET {q.indices}/_search\n" + json.dumps(build_fault_body(q), indent=2)
+
+
+def parse_fault(res: Dict[str, Any], q: FaultSideQuery) -> Dict[str, Any]:
+    a = res.get("aggregations", {})
+    total = res.get("hits", {}).get("total", {})
+    return {
+        "window_utc": [q.start.strftime("%Y-%m-%d %H:%M"), q.end.strftime("%Y-%m-%d %H:%M")],
+        "total_events": total.get("value", 0) if isinstance(total, dict) else int(total or 0),
+        "vplmns": {b["key"]: {"count": b["doc_count"],
+                              "partners": {p["key"]: p["doc_count"] for p in b.get("by_partner", {}).get("buckets", [])}}
+                   for b in a.get("by_vplmn", {}).get("buckets", [])},
+        "partners": {b["key"]: b["doc_count"] for b in a.get("by_partner", {}).get("buckets", [])},
+        "timeline": [[(b.get("key_as_string") or "")[:16], b["doc_count"]]
+                     for b in a.get("timeline", {}).get("buckets", [])],
+        "devtools": fault_devtools_text(q),
+    }
+
+
 def compare_active(today: Dict[str, Any], q: ActiveDeviceQuery,
                    baseline: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     """Impacted devices = |alert-window device count - same window one day earlier|."""
@@ -543,10 +601,21 @@ class BrowserBackend:
             return [self._impact(send, q) for q in qs]
 
     def active_devices(self, q: ActiveDeviceQuery, baseline: Optional[ActiveDeviceQuery] = None,
-                       keynotes: Optional[ActiveDeviceQuery] = None) -> Dict[str, Any]:
-        """Impacted-device count, then (same Chrome session) the keynotes query if asked for.
-        A keynotes failure is recorded as keynotes_error and never loses the impacted count."""
+                       keynotes: Optional[ActiveDeviceQuery] = None,
+                       fault: Optional[FaultSideQuery] = None) -> Dict[str, Any]:
+        """Impacted-device count, then (same Chrome session) the keynotes and fault-side queries if
+        asked for. Their failures are recorded as keynotes_error / fault_error and never lose the count."""
         with self.session() as send:
+            out_fault: Dict[str, Any] = {}
+            if fault is not None:
+                try:
+                    now = parse_fault(send(fault.indices, build_fault_body(fault)), fault)
+                    day = timedelta(days=1)
+                    bq = FaultSideQuery(fault.indices, fault.result_value, fault.start - day, fault.end - day,
+                                        vplmns=list(now["vplmns"]))
+                    out_fault = {"fault_raw": {"now": now, "before": parse_fault(send(bq.indices, build_fault_body(bq)), bq)}}
+                except OpenSearchError as e:
+                    out_fault = {"fault_error": str(e)[:300]}
             today = self._window(send, q)
             before = self._window(send, baseline) if baseline else None
             out = compare_active(today, q, before)
@@ -556,6 +625,7 @@ class BrowserBackend:
                         send(load_config()["active_device_count"]["indices"], build_keynotes_body(keynotes)), keynotes)
                 except OpenSearchError as e:
                     out["keynotes_error"] = str(e)[:300]
+            out.update(out_fault)
         return out
 
     @staticmethod

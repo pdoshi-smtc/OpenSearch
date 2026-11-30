@@ -56,6 +56,16 @@
     }
   },
 
+  "fault_side": {
+    "_comment": "VPLMN side vs roaming partner side. Lost-Service events on ACTIVE SIMs (no VPLMN filter) in the alert window vs the same window yesterday, for the top_vplmns VPLMNs split by roaming partner. Something has 'increased' when it has at least min_increase more events AND at least min_ratio x yesterday. One VPLMN / partner is the cause when it carries at least 'concentration' of the total increase.",
+    "top_vplmns": 10,
+    "partners_per_vplmn": 20,
+    "min_increase": 50,
+    "min_ratio": 2.0,
+    "concentration": 0.8,
+    "timeline_interval": "1m"
+  },
+
   "chrome": {
     "_comment": "NEXORA uses its own Chrome profile so your normal Chrome is untouched. Log in to OpenSearch once in the window it opens; the login is kept.",
     "executable": "C:/Program Files/Google/Chrome/Application/chrome.exe",
