@@ -590,7 +590,8 @@
         {% endif %}
     </div>
 
-    <!-- Results Section -->
+    <!-- Results Section (kept when the user switches pages, see nxPersist in base.html) -->
+    <div id="termResults" data-fresh="{{ 1 if query else 0 }}">
     {% if result %}
     <div class="term-details fade-in">
         <div class="term-header">
@@ -611,7 +612,7 @@
             <a href="#" class="btn-action btn-export" onclick="exportTerm('{{ result.values()|list|first }}')">
                 <i class="fas fa-download"></i> Export Details
             </a>
-            <a href="{{ url_for('terms.terms_home') }}" class="btn-action btn-browse-all">
+            <a href="{{ url_for('terms.terms_home') }}" class="btn-action btn-browse-all" onclick="window.nxPersist && nxPersist.clear('terms')">
                 <i class="fas fa-search"></i> New Search
             </a>
         </div>
@@ -641,6 +642,7 @@
         <p class="text-muted">Try searching with a different term or browse by category</p>
     </div>
     {% endif %}
+    </div>
 
     <!-- Alphabet Filter -->
     <div class="terms-container">
@@ -677,6 +679,19 @@
 document.addEventListener('DOMContentLoaded', function() {
     const input = document.getElementById("term");
     const suggestionsBox = document.getElementById("suggestions");
+
+    // Keep the last search result when the user switches pages and comes back to the Cheat Sheet
+    const resultsBox = document.getElementById("termResults");
+    if (window.nxPersist && resultsBox) {
+        const saved = nxPersist.get('terms');
+        if (resultsBox.dataset.fresh !== "1" && saved && saved.html) {
+            resultsBox.innerHTML = saved.html;
+            if (!input.value) input.value = saved.query || "";
+        }
+        nxPersist.register('terms', function () {
+            return resultsBox.innerHTML.trim() ? { html: resultsBox.innerHTML, query: input.value } : null;
+        });
+    }
     let selectedIndex = -1;
     let suggestions = [];
 

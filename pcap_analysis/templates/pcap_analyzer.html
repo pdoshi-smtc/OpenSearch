@@ -711,6 +711,7 @@
               
               
               if (response.ok && result.success) {
+                  lastPcapData = result.data;
                   displayResults(result.data);
               } else {
                   alert(result.error || 'Error analyzing PCAP file');
@@ -937,6 +938,18 @@
           document.getElementById('totalPackets').textContent = total || 0;
           document.getElementById('successPackets').textContent = success || 0;
           document.getElementById('errorPackets').textContent = errors || 0;
+      }
+
+      // Keep the last analysis when the user switches to another page and comes back.
+      // (A very large capture may not fit in browser storage; then the page simply starts empty.)
+      var lastPcapData = null;
+      if (window.nxPersist) {
+          const savedPcap = nxPersist.get('pcap');
+          if (savedPcap) {
+              lastPcapData = savedPcap;
+              displayResults(savedPcap);
+          }
+          nxPersist.register('pcap', function () { return lastPcapData; });
       }
   </script>
 {% endblock %}

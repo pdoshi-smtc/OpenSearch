@@ -299,6 +299,21 @@
   $("btnReject").onclick = () => decide("rejected");
   $("btnCopy").onclick = () => navigator.clipboard.writeText($("draftTitle").value + "\n\n" + $("draftBody").value);
   loadConfig(); loadAlerts();
+
+  // Keep the last analysis when the user switches to another page and comes back
+  if (window.nxPersist) {
+    const saved = nxPersist.get("incident");
+    if (saved && saved.result) {
+      $("tinyId").value = saved.tinyId || "";
+      last = saved.result;
+      render(last);
+      if (saved.title != null) $("draftTitle").value = saved.title;   // keep the engineer's edits
+      if (saved.body != null) $("draftBody").value = saved.body;
+    }
+    nxPersist.register("incident", () => last ? {
+      tinyId: $("tinyId").value, result: last, title: $("draftTitle").value, body: $("draftBody").value,
+    } : null);
+  }
 })();
 </script>
 {% endblock %}

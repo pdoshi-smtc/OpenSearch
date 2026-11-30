@@ -613,7 +613,11 @@
             <div class="nx-panel">
                 <div class="nx-panel-head">
                     <h3><i class="fas fa-comments me-2"></i>Nexora session</h3>
-                    <span class="nx-phase" id="nxPhasePill">phase: collect_context</span>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="nx-phase" id="nxPhasePill">phase: collect_context</span>
+                        <button type="button" class="nx-copy" id="nxNewSession" style="float:none;margin:0"
+                            title="Clear this session and start again"><i class="fas fa-rotate-left me-1"></i>New session</button>
+                    </div>
                 </div>
                 <div class="nx-form-card">
                     <h4><i class="fas fa-clipboard-list me-1"></i>Incident context</h4>
@@ -1110,7 +1114,59 @@
         inp.addEventListener("change", updateRunEnabled);
     });
 
-    enterMain();
+    // Keep the whole session (chat, panels, Next actions, fields, conversation phase) when the
+    // user switches to another page and comes back. "New session" clears it.
+    const SESSION_KEY = "gnoc-assistant";
+    const fieldIds = ["tinyId", "country", "vplmn", "sponsor", "symptoms"];
+
+    function snapshot() {
+        const fields = {};
+        fieldIds.forEach(function (k) { fields[k] = el[k].value; });
+        return {
+            state: state,
+            phase: el.phasePill.textContent,
+            chat: el.chat.innerHTML,
+            checks: el.checks.innerHTML,
+            openSearch: el.openSearch.innerHTML,
+            coverage: el.coverage.innerHTML,
+            similar: el.similar.innerHTML,
+            jsm: el.tplJsm.textContent,
+            status: el.tplStatus.textContent,
+            ticketConfirm: el.ticketConfirm.classList.contains("visible"),
+            pcapChoice: el.pcapChoice.classList.contains("visible"),
+            fields: fields,
+        };
+    }
+
+    function restore(s) {
+        Object.assign(state, s.state || {});
+        el.phasePill.textContent = s.phase || el.phasePill.textContent;
+        el.chat.innerHTML = s.chat || "";
+        el.checks.innerHTML = s.checks || el.checks.innerHTML;
+        el.openSearch.innerHTML = s.openSearch || el.openSearch.innerHTML;
+        el.coverage.innerHTML = s.coverage || el.coverage.innerHTML;
+        el.similar.innerHTML = s.similar || el.similar.innerHTML;
+        el.tplJsm.textContent = s.jsm || el.tplJsm.textContent;
+        el.tplStatus.textContent = s.status || el.tplStatus.textContent;
+        el.ticketConfirm.classList.toggle("visible", !!s.ticketConfirm);
+        el.pcapChoice.classList.toggle("visible", !!s.pcapChoice);
+        fieldIds.forEach(function (k) { if (s.fields && s.fields[k] != null) el[k].value = s.fields[k]; });
+        updateRunEnabled();
+        el.chat.scrollTop = el.chat.scrollHeight;
+    }
+
+    const savedSession = window.nxPersist ? nxPersist.get(SESSION_KEY) : null;
+    if (savedSession && savedSession.chat) {
+        restore(savedSession);
+    } else {
+        enterMain();
+    }
+    if (window.nxPersist) nxPersist.register(SESSION_KEY, snapshot);
+
+    document.getElementById("nxNewSession").addEventListener("click", function () {
+        if (window.nxPersist) nxPersist.clear(SESSION_KEY);
+        window.location.reload();
+    });
 })();
 </script>
 {% endblock %}

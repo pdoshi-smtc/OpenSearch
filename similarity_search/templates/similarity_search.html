@@ -603,6 +603,31 @@ document.addEventListener('DOMContentLoaded', function() {
     const dateWeightValue = document.getElementById('dateWeightValue');
     const similarityWeightValue = document.getElementById('similarityWeightValue');
 
+    // Keep the search and its results when the user switches to another page and back
+    const saved = window.nxPersist ? nxPersist.get('similarity') : null;
+    let lastData = null;
+    if (saved) {
+        searchQuery.value = saved.query || '';
+        if (saved.searchType) searchType.value = saved.searchType;
+        if (saved.topK) topK.value = saved.topK;
+        if (saved.dateWeight != null) {
+            dateWeight.value = saved.dateWeight;
+            similarityWeight.value = 100 - saved.dateWeight;
+            dateWeightValue.textContent = saved.dateWeight + '%';
+            similarityWeightValue.textContent = (100 - saved.dateWeight) + '%';
+        }
+    }
+    if (window.nxPersist) {
+        nxPersist.register('similarity', function () {
+            return {
+                query: searchQuery.value, searchType: searchType.value, topK: topK.value,
+                dateWeight: dateWeight.value,
+                statuses: Array.from(statusFilter.selectedOptions).map(o => o.value),
+                data: lastData,
+            };
+        });
+    }
+
     // Load available statuses on page load
     loadAvailableStatuses();
 
@@ -618,6 +643,7 @@ document.addEventListener('DOMContentLoaded', function() {
         searchQuery.value = '';
         statusFilter.selectedIndex = -1;
         resultsContainer.innerHTML = '';
+        lastData = null;
         searchQuery.focus();
     });
 
@@ -662,6 +688,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const option = document.createElement('option');
             option.value = status;
             option.textContent = status;
+            option.selected = !!(saved && (saved.statuses || []).includes(status));
             statusFilter.appendChild(option);
         });
     }
@@ -726,6 +753,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     function displayResults(data) {
+        lastData = data;
         const results = data.results;
         const searchTypeValue = searchType.value;
 
@@ -948,6 +976,11 @@ document.addEventListener('DOMContentLoaded', function() {
                 <strong>Error:</strong> ${message}
             </div>
         `;
+    }
+
+    // Show the results the user had before leaving the page (no new search)
+    if (saved && saved.data) {
+        displayResults(saved.data);
     }
 
     // Auto-focus on search input
