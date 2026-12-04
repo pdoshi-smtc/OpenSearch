@@ -13,7 +13,6 @@ Run this from the repo root (`C:\Semetch\OpenSearch-nexora`). Tell Claude Code:
   - `gnoc_tickets`: GNOC JSM tickets from the past year
   - `status_templates`: the two Statuspage template `.doc` files
   - `alert_actions`: `Alert_Action_Mapping-v0.csv`, which says what to do next for each alert pattern
-- Remove the Know Your Customers, Cheat Sheet (terminologies) and Status Monitor (status_page) modules.
 - No LangChain, LangGraph or GraphRAG. Use plain Python.
 - Background research: `docs/ChromaDB alternatives for ticket RAG.md`.
 
