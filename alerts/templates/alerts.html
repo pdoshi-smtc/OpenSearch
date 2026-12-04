@@ -610,9 +610,12 @@
 
         function displayResults(data) {
             const { alerts, stats, dateRange } = data;
+            const noticeHtml =
+                (data.warnings || []).map(w => `<div class="alert alert-warning py-2 mb-2"><i class="fas fa-exclamation-triangle me-2"></i>${escapeHtml(w)}</div>`).join('') +
+                (data.notes || []).map(n => `<div class="alert alert-info py-2 mb-2"><i class="fas fa-info-circle me-2"></i>${escapeHtml(n)}</div>`).join('');
 
             if (alerts.length === 0) {
-                contentDiv.innerHTML = `
+                contentDiv.innerHTML = noticeHtml + `
                 <div class="empty-state">
                     <div class="empty-icon">📭</div>
                     <h3>No Alerts Found</h3>
@@ -714,6 +717,7 @@
 
             contentDiv.innerHTML = `
             <h3 class="mb-4">Search Results <small class="text-muted">(${dateRange.start} - ${dateRange.end})</small></h3>
+            ${noticeHtml}
             ${statsHtml}
             <h4 class="mt-4 mb-3">Alert Details</h4>
             <div class="alerts-list">${alertsHtml}</div>
@@ -834,7 +838,7 @@
             contentDiv.innerHTML = `
         <div class="loading-container">
             <div class="loading-spinner"></div>
-            <p class="text-muted">Loading alerts...</p>
+            <p class="text-muted">Loading alerts… (dates outside the saved last 30 days are fetched from JSM, this can take a moment)</p>
         </div>
     `;
         }

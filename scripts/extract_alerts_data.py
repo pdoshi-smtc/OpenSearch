@@ -44,7 +44,7 @@ class AlertsDataExtractor:
         self.alerts_endpoint = '/gateway/api/jsm/ops/web/3a7467b6-6c2f-4bfc-a2d9-21020a74bee4/v1/alerts'
 
         # Query parameters (the API returns the newest alerts first)
-        self.limit = 50
+        self.limit = 100   # API maximum per page
         self.sort = 'insertedAt'
         self.apply_visibility_filter = 'false'
         # Keep alerts from the last ALERTS_DAYS_BACK days, at most MAX_ALERTS_TO_FETCH of them
@@ -59,22 +59,35 @@ class AlertsDataExtractor:
             logger.error("JIRA credentials not found in environment variables")
             raise ValueError("Please set JIRA_USER_EMAIL and JIRA_API_TOKEN in .env file")
     
-    def fetch_alerts_batch(self, offset=0, limit=50):
-        """Fetch a batch of alerts from Jira Service Management"""
+    @staticmethod
+    def date_query(since_ms=None, until_ms=None):
+        """JSM alerts 'query' filter on creation time (epoch ms); until_ms is exclusive."""
+        parts = []
+        if since_ms:
+            parts.append(f"createdAt>={int(since_ms)}")
+        if until_ms:
+            parts.append(f"createdAt<{int(until_ms)}")
+        return " AND ".join(parts) or None
+
+    def fetch_alerts_batch(self, offset=0, limit=50, query=None):
+        """Fetch a batch of alerts from Jira Service Management (newest first).
+        query: optional JSM alert search, e.g. 'createdAt>=1793232000000 AND createdAt<1793318400000'."""
         url = f"{self.jira_domain}{self.alerts_endpoint}"
-        
+
         headers = {
             "Accept": "application/json",
             "Content-Type": "application/json"
         }
-        
+
         params = {
             "sort": self.sort,
             "limit": limit,
             "offset": offset,
             "applyVisibilityFilter": self.apply_visibility_filter
         }
-        
+        if query:
+            params["query"] = query
+
         try:
             response = requests.get(
                 url, 
@@ -95,23 +108,27 @@ class AlertsDataExtractor:
             logger.error(f"Request failed: {e}")
             return None
     
-    def fetch_all_alerts(self, since_ms=None):
-        """Fetch alerts newest first, stopping at since_ms (epoch ms) or max_alerts."""
+    def fetch_all_alerts(self, since_ms=None, until_ms=None, max_alerts=None):
+        """Fetch alerts created in [since_ms, until_ms) (epoch ms; either may be None), newest first,
+        at most max_alerts (default MAX_ALERTS_TO_FETCH). The date range is filtered by JSM itself,
+        so only matching alerts are paged through. Sets self.fetch_failed and self.truncated."""
+        max_alerts = max_alerts or self.max_alerts
+        query = self.date_query(since_ms, until_ms)
         all_alerts = []
         offset = 0
         self.fetch_failed = False
+        self.truncated = False
 
-        logger.info(f"Starting to fetch alerts (maximum: {self.max_alerts}, since: "
-                    f"{self.convert_timestamp(since_ms) if since_ms else 'any time'})")
+        logger.info(f"Starting to fetch alerts (maximum: {max_alerts}, query: {query or 'none'})")
 
-        while len(all_alerts) < self.max_alerts:
+        while len(all_alerts) < max_alerts:
             # Adjust limit for last request if needed
-            remaining = self.max_alerts - len(all_alerts)
+            remaining = max_alerts - len(all_alerts)
             current_limit = min(self.limit, remaining)
-            
-            logger.info(f"Fetching alerts: offset={offset}, limit={current_limit} (retrieved: {len(all_alerts)}/{self.max_alerts})")
-            
-            data = self.fetch_alerts_batch(offset=offset, limit=current_limit)
+
+            logger.info(f"Fetching alerts: offset={offset}, limit={current_limit} (retrieved: {len(all_alerts)}/{max_alerts})")
+
+            data = self.fetch_alerts_batch(offset=offset, limit=current_limit, query=query)
             
             if not data:
                 logger.error("Failed to fetch alerts")
@@ -126,8 +143,10 @@ class AlertsDataExtractor:
                 
             # Add alerts up to max_alerts, and only those created after since_ms
             alerts_to_add = alerts[:remaining]
-            if since_ms:
-                alerts_to_add = [a for a in alerts_to_add if a.get('createdAt', 0) >= since_ms]
+            # Safety net in case the server ignores part of the query
+            alerts_to_add = [a for a in alerts_to_add
+                             if (not since_ms or a.get('createdAt', 0) >= since_ms)
+                             and (not until_ms or a.get('createdAt', 0) < until_ms)]
             all_alerts.extend(alerts_to_add)
 
             logger.info(f"Added {len(alerts_to_add)} alerts. Total: {len(all_alerts)}")
@@ -137,13 +156,14 @@ class AlertsDataExtractor:
                 logger.info("Reached alerts older than the requested window")
                 break
 
+            total_count = data.get('count', 0)
             # Check if we've reached the maximum
-            if len(all_alerts) >= self.max_alerts:
-                logger.info(f"Reached maximum limit of {self.max_alerts} alerts")
+            if len(all_alerts) >= max_alerts:
+                self.truncated = offset + current_limit < total_count
+                logger.info(f"Reached maximum limit of {max_alerts} alerts")
                 break
                 
             # Check if there are more alerts to fetch
-            total_count = data.get('count', 0)
             if offset + current_limit >= total_count:
                 logger.info(f"Retrieved all available alerts (total in system: {total_count})")
                 break
@@ -252,14 +272,45 @@ class AlertsDataExtractor:
         except (OSError, ValueError):
             return []
 
+    @property
+    def state_file(self):
+        return os.path.join(os.path.dirname(self.output_file), 'alerts_state.json')
+
+    def load_state(self):
+        """{"last_alert_created_ms": n, "last_alert_tinyId": "...", "last_fetched_at": iso} or {}."""
+        try:
+            with open(self.state_file, encoding='utf-8') as f:
+                return json.load(f) or {}
+        except (OSError, ValueError):
+            return {}
+
+    def save_state(self, alerts, fetched):
+        newest = max(alerts, key=lambda a: a.get('createdAt', 0), default={})
+        state = {
+            'last_alert_created_ms': newest.get('createdAt', 0),
+            'last_alert_created': self.convert_timestamp(newest.get('createdAt')),
+            'last_alert_tinyId': newest.get('tinyId'),
+            'last_fetched_at': datetime.now(timezone.utc).isoformat(),
+            'last_fetch_count': fetched,
+        }
+        tmp = self.state_file + '.tmp'
+        with open(tmp, 'w', encoding='utf-8') as f:
+            json.dump(state, f, indent=2)
+        os.replace(tmp, self.state_file)
+
     def refresh(self):
-        """Fetch alerts newer than the ones already saved (or the full ALERTS_DAYS_BACK window),
-        merge them with the saved ones by alert id, drop anything older than the window, save.
-        Returns {"fetched": n, "total": n, "window_days": n}. Raises RuntimeError on API failure."""
+        """Fetch only alerts created after the last saved alert (time kept in data/alerts_state.json),
+        add them to data/alerts.json by alert id, drop anything older than ALERTS_DAYS_BACK, save.
+        The first run (no state, no saved alerts) fetches the full ALERTS_DAYS_BACK window.
+        Raises RuntimeError on API failure."""
         cutoff_ms = int((datetime.now(timezone.utc) - timedelta(days=self.days_back)).timestamp() * 1000)
         existing = [a for a in self.load_existing() if a.get('createdAt', 0) >= cutoff_ms]
-        # Re-fetch the last hour too, so status changes of recent alerts (open -> closed) are picked up
-        newest = max((a.get('createdAt', 0) for a in existing), default=0)
+        # Last fetched alert time: from the state file, or the saved alerts if the state file is missing
+        newest = self.load_state().get('last_alert_created_ms') or \
+            max((a.get('createdAt', 0) for a in existing), default=0)
+        if not existing:
+            newest = 0
+        # Overlap by 1 hour so status changes of recent alerts (open -> closed) are picked up
         since_ms = max(cutoff_ms, newest - 3600 * 1000) if newest else cutoff_ms
 
         fresh = self.fetch_all_alerts(since_ms=since_ms)
@@ -273,8 +324,39 @@ class AlertsDataExtractor:
         processed_alerts, statistics = self.process_alerts(alerts)
         if not self.save_alerts_to_json(processed_alerts, statistics):
             raise RuntimeError("Could not save data/alerts.json")
+        self.save_state(processed_alerts, len(fresh))
         logger.info(f"Refresh: {len(fresh)} fetched, {len(processed_alerts)} alerts in the last {self.days_back} days")
-        return {'fetched': len(fresh), 'total': len(processed_alerts), 'window_days': self.days_back}
+        new_count = sum(1 for a in fresh if (a.get('id') or a.get('tinyId')) not in
+                        {x.get('id') or x.get('tinyId') for x in existing})
+        return {'fetched': len(fresh), 'new': new_count, 'total': len(processed_alerts),
+                'window_days': self.days_back, 'since': self.convert_timestamp(since_ms),
+                'incremental': bool(newest)}
+
+    def fetch_range(self, start_ms, end_ms, max_alerts=None):
+        """Fetch alerts created in [start_ms, end_ms] straight from JSM for display only
+        (not saved to data/alerts.json). Returns (alerts, truncated). Raises RuntimeError on API failure."""
+        from concurrent.futures import ThreadPoolExecutor
+        max_alerts = max_alerts or int(os.getenv('ALERTS_ON_DEMAND_MAX', 5000))
+        query = self.date_query(start_ms, end_ms + 1)
+        first = self.fetch_alerts_batch(0, self.limit, query=query)
+        if first is None:
+            raise RuntimeError("JSM alerts API request failed (see the server log)")
+        total = first.get('count', 0)
+        wanted = min(total, max_alerts)
+        # The first page gives the total, so fetch the remaining pages in parallel
+        offsets = list(range(self.limit, wanted, self.limit))
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            pages = list(pool.map(lambda o: self.fetch_alerts_batch(o, self.limit, query=query), offsets))
+        if any(p is None for p in pages):
+            raise RuntimeError("JSM alerts API request failed for some pages (see the server log)")
+        by_id = {}
+        for page in [first] + pages:
+            for a in page.get('values', []):
+                if start_ms <= a.get('createdAt', 0) <= end_ms:
+                    by_id[a.get('id') or a.get('tinyId')] = a
+        alerts = sorted(by_id.values(), key=lambda a: a.get('createdAt', 0), reverse=True)[:max_alerts]
+        processed, _ = self.process_alerts(alerts)
+        return processed, total > max_alerts
 
     def extract_and_save(self):
         """Main extraction process"""

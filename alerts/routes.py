@@ -38,22 +38,26 @@ class AlertsManager:
         """Reload alerts from file"""
         self.alerts_data = self.load_alerts()
     
-    def get_filtered_alerts(self, start_date, end_date):
-        """Get alerts filtered by date range"""
+    def get_filtered_alerts(self, start_date, end_date, extra_alerts=None):
+        """Get alerts filtered by date range, from the saved alerts plus extra_alerts
+        (alerts fetched live from JSM for dates outside the saved window)."""
         try:
             # Parse dates as UTC
             start_dt = datetime.fromisoformat(start_date).replace(tzinfo=timezone.utc)
             end_dt = datetime.fromisoformat(end_date).replace(tzinfo=timezone.utc)
-            
+
             # Convert to milliseconds
             start_timestamp = int(start_dt.timestamp() * 1000)
             end_timestamp = int(end_dt.timestamp() * 1000)
-            
+
             # Filter alerts
             filtered_alerts = []
             current_time = datetime.now(timezone.utc)
-            
-            for alert in self.alerts_data.get('alerts', []):
+
+            pool = {a.get('id') or a.get('tinyId'): a for a in (extra_alerts or [])}
+            pool.update({a.get('id') or a.get('tinyId'): a for a in self.alerts_data.get('alerts', [])})
+
+            for alert in pool.values():
                 created_at = alert.get('createdAt', 0)
                 if start_timestamp <= created_at <= end_timestamp:
                     # Calculate duration since creation
@@ -190,23 +194,108 @@ def alerts_home():
     """Main alerts page"""
     return render_template('alerts.html')
 
+AUTO_REFRESH_AFTER_SECONDS = 120   # search re-fetches new alerts when the saved ones are older than this
+_range_cache = {}                   # (start_ms, end_ms) -> (fetched_at, alerts, truncated)
+_RANGE_CACHE_TTL = 600
+_RANGE_CACHE_MAX = 8
+
+
+def _ms(dt):
+    return int(dt.timestamp() * 1000)
+
+
+def _fetch_older(extractor, start_ms, end_ms):
+    """Alerts in [start_ms, end_ms] fetched live from JSM, cached for a few minutes."""
+    key = (start_ms // 60000, end_ms // 60000)
+    hit = _range_cache.get(key)
+    now = datetime.now(timezone.utc).timestamp()
+    if hit and now - hit[0] < _RANGE_CACHE_TTL:
+        return hit[1], hit[2]
+    alerts, truncated = extractor.fetch_range(start_ms, end_ms)
+    if len(_range_cache) >= _RANGE_CACHE_MAX:
+        _range_cache.pop(min(_range_cache, key=lambda k: _range_cache[k][0]))
+    _range_cache[key] = (now, alerts, truncated)
+    return alerts, truncated
+
+
 @alerts_bp.route('/api/alerts')
 def get_alerts():
-    """API endpoint to get filtered alerts"""
+    """Alerts in a date range. The last ALERTS_DAYS_BACK days are kept in data/alerts.json:
+    - if the range reaches past the last refresh, new alerts are fetched first (incremental);
+    - the part of the range older than the saved window is fetched live from JSM (not saved)."""
     try:
         # Get query parameters
         start_date = request.args.get('start')
         end_date = request.args.get('end')
-        
+
         if not start_date or not end_date:
             return jsonify({'error': 'Start and end dates are required'}), 400
-        
-        # Reload alerts data (in case it was updated)
+
+        try:
+            start_dt = datetime.fromisoformat(start_date).replace(tzinfo=timezone.utc)
+            end_dt = datetime.fromisoformat(end_date).replace(tzinfo=timezone.utc)
+        except ValueError:
+            return jsonify({'error': 'Dates must be ISO format, e.g. 2026-12-01T00:00:00'}), 400
+        if end_dt < start_dt:
+            return jsonify({'error': 'The end date is before the start date'}), 400
+
+        from scripts.extract_alerts_data import AlertsDataExtractor
+        notes, warnings = [], []
+        now = datetime.now(timezone.utc)
+        try:
+            extractor = AlertsDataExtractor()
+        except ValueError as e:
+            extractor = None
+            warnings.append(f"JSM is not configured ({e}); showing saved alerts only.")
+
+        # 1. Range reaches past the last refresh -> fetch the new alerts first
+        state = extractor.load_state() if extractor else {}
+        last_fetched = state.get('last_fetched_at') or alerts_manager.alerts_data.get('metadata', {}).get('fetched_at')
+        last_fetched_dt = datetime.fromisoformat(last_fetched) if last_fetched else None
+        if extractor and (last_fetched_dt is None or end_dt > last_fetched_dt) and \
+                (last_fetched_dt is None or (now - last_fetched_dt).total_seconds() > AUTO_REFRESH_AFTER_SECONDS):
+            if _refresh_lock.acquire(blocking=False):
+                try:
+                    r = extractor.refresh()
+                    if r['new']:
+                        notes.append(f"Fetched {r['new']} new alerts from JSM before searching.")
+                    last_fetched_dt = now
+                except Exception as e:
+                    warnings.append(f"Could not fetch new alerts from JSM ({e}); results may miss the latest alerts.")
+                finally:
+                    _refresh_lock.release()
+
         alerts_manager.reload_alerts()
-        
-        # Get filtered alerts
-        result = alerts_manager.get_filtered_alerts(start_date, end_date)
-        
+
+        # 2. Range starts before the saved window -> fetch that part live from JSM
+        days_back = extractor.days_back if extractor else int(os.getenv('ALERTS_DAYS_BACK', 30))
+        saved_from = (last_fetched_dt or now) - timedelta(days=days_back)
+        extra = []
+        if start_dt < saved_from:
+            older_end = min(end_dt, saved_from)
+            if extractor:
+                try:
+                    extra, truncated = _fetch_older(extractor, _ms(start_dt), _ms(older_end))
+                    notes.append(f"Saved alerts cover the last {days_back} days (from "
+                                 f"{saved_from:%Y-%m-%d %H:%M} UTC); {len(extra):,} older alerts were fetched "
+                                 f"live from JSM.")
+                    if truncated:
+                        warnings.append(f"Only the newest {len(extra):,} alerts before {saved_from:%Y-%m-%d} were "
+                                        f"fetched (limit ALERTS_ON_DEMAND_MAX); narrow the date range to see all.")
+                except Exception as e:
+                    warnings.append(f"Alerts before {saved_from:%Y-%m-%d %H:%M} UTC are not saved and could not be "
+                                    f"fetched from JSM ({e}); only the saved part is shown.")
+            else:
+                warnings.append(f"Alerts before {saved_from:%Y-%m-%d %H:%M} UTC are not saved; only the saved part is shown.")
+
+        result = alerts_manager.get_filtered_alerts(start_date, end_date, extra)
+        result['notes'] = notes
+        result['warnings'] = warnings
+        result['coverage'] = {
+            'saved_from': f"{saved_from:%Y-%m-%d %H:%M} UTC",
+            'last_fetched': f"{last_fetched_dt:%Y-%m-%d %H:%M} UTC" if last_fetched_dt else None,
+            'from_jsm_live': len(extra),
+        }
         return jsonify(result)
         
     except ValueError as e:
@@ -268,8 +357,12 @@ def refresh_alerts():
         alerts_manager.reload_alerts()
         return jsonify({
             'success': True,
-            'message': f"Fetched {result['fetched']} alerts from JSM; "
-                       f"{result['total']} alerts in the last {result['window_days']} days",
+            'message': (f"{result['new']} new alerts fetched since {result['since']} "
+                        f"({result['fetched'] - result['new']} recent ones re-checked for status changes). "
+                        if result.get('incremental') else
+                        f"First load: fetched the last {result['window_days']} days of alerts. ")
+                       + f"Dashboard now holds {result['total']:,} alerts (last {result['window_days']} days).",
+            'new': result.get('new'),
             'total_alerts': result['total'],
             'fetched': result['fetched'],
             'last_updated': alerts_manager.alerts_data.get('metadata', {}).get('fetched_at'),
