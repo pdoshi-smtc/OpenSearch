@@ -17,7 +17,7 @@ import urllib.request
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 from urllib.parse import quote, urlparse
 
 from .settings import load_config, root_path
@@ -94,17 +94,8 @@ def devtools_text(q: ImpactQuery) -> str:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Active-device count (GNOC "impacted device count" query)
+# Alert error type -> result_detail value
 # ─────────────────────────────────────────────────────────────────────────────
-@dataclass
-class ActiveDeviceQuery:
-    target_type: str          # "vplmn" | "roaming_partner"
-    target_name: str
-    result_value: str         # exact doc.result_detail.keyword, e.g. "Lost-Service"
-    start: datetime           # naive UTC: alert start - minutes_before_alert
-    end: datetime             # naive UTC: alert start + minutes_after_alert
-
-
 def active_result_value(error_type: str) -> str:
     """Alert error type -> the exact result_detail value ("Lost-Service", "System failure / Unable to comply")."""
     values = load_config()["active_device_count"]["result_values"]
@@ -117,72 +108,6 @@ def active_result_value(error_type: str) -> str:
     if "system failure" in e or "unable to comply" in e:
         return values.get("system failure / unable to comply", "System failure / Unable to comply")
     return error_type
-
-
-def _active_filter(q: ActiveDeviceQuery) -> Dict[str, Any]:
-    c = load_config()["active_device_count"]
-    target_field = c["roaming_partner_field"] if q.target_type == "roaming_partner" else c["vplmn_field"]
-    return {"bool": {"filter": [
-        {"match_phrase": {c["sim_status_field"]: c["sim_status_value"]}},
-        {"match_phrase": {target_field: q.target_name}},
-        {"match_phrase": {c["result_field"]: q.result_value}},
-        {"range": {load_config()["opensearch"]["timestamp_field"]: {"gte": _fmt(q.start), "lte": _fmt(q.end)}}},
-    ]}}
-
-
-def build_active_body(q: ActiveDeviceQuery) -> Dict[str, Any]:
-    """The GNOC Dev Tools query (per service type unique devices), shown to the engineer."""
-    c = load_config()["active_device_count"]
-    unique = {"cardinality": {"field": load_config()["opensearch"]["iccid_field"], "precision_threshold": 40000}}
-    return {
-        "size": 0,
-        "track_total_hits": False,
-        "query": _active_filter(q),
-        "aggs": {
-            "by_service_type": {
-                "terms": {"field": c["service_type_field"], "size": 100},
-                "aggs": {"unique_device_count": unique},
-            },
-        },
-    }
-
-
-def active_devtools_text(q: ActiveDeviceQuery) -> str:
-    return f"GET {load_config()['active_device_count']['indices']}/_search\n" + json.dumps(build_active_body(q), indent=2)
-
-
-def window_summary(by_type: List[List[Any]], q: ActiveDeviceQuery) -> Dict[str, Any]:
-    """One window's result. by_type: [[service_type, unique_devices, events], ...].
-    The window's device count is the sum of the per-service-type counts."""
-    return {
-        "total_devices": sum(n for _, n, _ in by_type),
-        "by_service_type": sorted(by_type, key=lambda x: -x[1]),
-        "window_utc": [q.start.strftime("%Y-%m-%d %H:%M"), q.end.strftime("%Y-%m-%d %H:%M")],
-        "devtools": active_devtools_text(q),
-    }
-
-
-def compare_active(today: Dict[str, Any], q: ActiveDeviceQuery,
-                   baseline: Optional[Dict[str, Any]]) -> Dict[str, Any]:
-    """Impacted devices = |alert-window device count - same window one day earlier|."""
-    out: Dict[str, Any] = {"result_value": q.result_value, "alert_window": today}
-    if baseline is None:
-        out["impacted_devices"] = today["total_devices"]
-        out["impacted_by_service_type"] = [[t, n] for t, n, _ in today["by_service_type"]]
-        out["method"] = "alert window count (no previous-day baseline)"
-        return out
-    diff = today["total_devices"] - baseline["total_devices"]
-    now_t = {t: n for t, n, _ in today["by_service_type"]}
-    before = {t: n for t, n, _ in baseline["by_service_type"]}
-    per_type = [[t, abs(now_t.get(t, 0) - before.get(t, 0))] for t in set(now_t) | set(before)]
-    out.update({
-        "previous_day_window": baseline,
-        "count_difference": diff,
-        "impacted_devices": abs(diff),
-        "impacted_by_service_type": sorted((x for x in per_type if x[1]), key=lambda x: -x[1]),
-        "method": "absolute difference between the alert window count and the same window one day earlier",
-    })
-    return out
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -451,20 +376,10 @@ class BrowserBackend:
         with self.session() as send:
             return [self._impact(send, q) for q in qs]
 
-    def active_devices(self, q: ActiveDeviceQuery, baseline: Optional[ActiveDeviceQuery] = None) -> Dict[str, Any]:
+    def run(self, fn: Callable[[Callable], Any]) -> Any:
+        """Run fn(send) in one Chrome / OpenSearch session (used by the investigation)."""
         with self.session() as send:
-            today = self._window(send, q)
-            before = self._window(send, baseline) if baseline else None
-        return compare_active(today, q, before)
-
-    @staticmethod
-    def _window(send, q: ActiveDeviceQuery) -> Dict[str, Any]:
-        """Run the GNOC query for one window: unique devices per service type + overall."""
-        res = send(load_config()["active_device_count"]["indices"], build_active_body(q))
-        aggs = res.get("aggregations", {})
-        by_type = [[b["key"], int(b.get("unique_device_count", {}).get("value", 0)), b.get("doc_count", 0)]
-                   for b in aggs.get("by_service_type", {}).get("buckets", [])]
-        return window_summary(by_type, q)
+            return fn(send)
 
     def _impact(self, send, q: ImpactQuery) -> Dict[str, Any]:
         summary = send(q.indices, build_summary_body(q))

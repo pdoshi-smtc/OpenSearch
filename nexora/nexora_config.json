@@ -38,11 +38,8 @@
   },
 
   "active_device_count": {
-    "_comment": "Second query: unique ACTIVE devices with the alert's error on the alert's VPLMN, from minutes_before_alert before to minutes_after_alert after the alert start, split by service type; the same window one day earlier is the baseline. Impacted devices = devices in the alert window that were not failing in the baseline window. Used to check the severity and as the impacted device count for the JSM ticket. result_values maps the alert's error type to the exact doc.result_detail.keyword value.",
+    "_comment": "Fields and indices shared by the Lost-Service investigation (see investigation). result_values maps the alert error type to the exact doc.result_detail.keyword value.",
     "indices": "radius-mvno-eu-*,hlr-hpe-notif-diameter-*,hlr-hpe-notif-sigtran-*,ussd-mvno-eu-*,vssf-edr-mvno-eu-*,sms-mvno-eu-cdrs-*,mss-mvno-eu-cdrs-*,radius-mvno-us-event-*,vssf-edr-mvno-us-*",
-    "minutes_before_alert": 10,
-    "minutes_after_alert": 10,
-    "compare_previous_day": true,
     "sim_status_field": "doc.sim_status",
     "sim_status_value": "ACTIVE",
     "vplmn_field": "doc.vplmn.keyword",
@@ -53,6 +50,21 @@
       "lost-service": "Lost-Service",
       "system failure / unable to comply": "System failure / Unable to comply"
     }
+  },
+
+  "investigation": {
+    "_comment": "Lost-Service investigation (nexora/engine/investigation.py). ACTIVE + error, top_entities VPLMNs / roaming partners / customers around the alert, 10-minute counts over lookback_hours before the alert. Normal = median of a line before the alert; a 10-min bucket is a spike when it is >= normal + spike_mad_factor x MAD, >= spike_min_ratio x normal and >= normal + spike_min_increase_per_10min. The spike must touch alert - spike_search_minutes_before_alert .. alert + spike_search_minutes_after_alert. One entity is the cause when it carries >= concentration of the extra errors. Device count = culprit devices in the spike period minus the same period yesterday.",
+    "top_entities": 10,
+    "customer_field": "doc.customer_name.keyword",
+    "lookback_hours": 24,
+    "timeline_after_hours": 8,
+    "spike_search_minutes_before_alert": 60,
+    "spike_search_minutes_after_alert": 30,
+    "spike_mad_factor": 4,
+    "spike_min_ratio": 2.0,
+    "spike_min_increase_per_10min": 30,
+    "concentration": 0.8,
+    "neighbour_size_factor": 2.0
   },
 
   "chrome": {
@@ -82,15 +94,22 @@
     }
   },
 
+  "statuspage": {
+    "_comment": "Status page suggestion (nexora/engine/statuspage.py). One page per Smart Connectivity product family whose own impacted devices reach min_family_severity. multi_imsi_families (ADVANCED) fail over to another IMSI / partner, so they get no page when the fault side is in multi_imsi_failover_on (one roaming partner or one VPLMN), only for a core / platform fault.",
+    "multi_imsi_families": ["ADVANCED"],
+    "multi_imsi_failover_on": ["roaming_partner", "vplmn"],
+    "min_family_severity": "P3"
+  },
+
   "templates": {
     "_comment": "Status page template source. An .xlsx is used if present, otherwise the Confluence .doc export.",
     "search_paths": ["data/status_templates.xlsx", "Sub-Category+Templates.doc"]
   },
 
   "ai": {
-    "_comment": "Template pick via OpenRouter (uses OPENROUTER_API_KEY from .env). Models are tried in order. OpenRouter currently has no free Gemini model, so Google's free Gemma models are tried first, then another free model; swap in any OpenRouter model id.",
+    "_comment": "AI via OpenRouter (OPENROUTER_API_KEY in .env): suggested next steps (investigation + similar tickets + playbook) and the status-page template pick. Models are tried in order; the next one takes over when one fails or is rate limited. Order from a test on alert 41323 (2026-11-30): particle-1 best and fastest, ernie-5.5-flash close second.",
     "base_url": "https://openrouter.ai/api/v1",
-    "models": ["nvidia/nemotron-3.5-super-vl:free"],
+    "models": ["particle-ai/particle-1:free", "baidu/ernie-5.5-flash-preview:free", "nvidia/nemotron-3.5-super-vl:free"],
     "timeout_seconds": 60
   }
 }

@@ -12,11 +12,11 @@ NEXORA end-to-end flow:
 import logging
 from dataclasses import asdict
 from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 from . import alerts as alerts_mod
-from . import severity, template_ai, templates
-from .opensearch import (ActiveDeviceQuery, ImpactQuery, NotLoggedInError, OpenSearchError,
+from . import guidance, investigation, severity, statuspage, template_ai, templates
+from .opensearch import (ImpactQuery, NotLoggedInError, OpenSearchError,
                          active_result_value, devtools_text, get_backend, window_for)
 from .settings import load_config
 
@@ -191,59 +191,71 @@ def impacted_devices_for_alert(alert: dict, mode: str = "browser") -> Dict[str, 
         return {"ok": False, "error": "the alert has no VPLMN or start time"}
     start_dt = datetime.strptime(facts.start_time_utc, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
     try:
-        active, msg = compute_active_devices(get_backend(mode), facts, start_dt)
+        active, msg = compute_active_devices(get_backend(mode), facts, start_dt, alert_end_utc(alert))
     except OpenSearchError as e:
         return {"ok": False, "error": str(e)}
     active["severity"] = severity.classify(active["impacted_devices"])
     return {"ok": True, "active_devices": active, "summary": msg,
+            "keynotes_text": active.get("keynotes_text", ""),
             "markdown": active_devices_markdown(active)}
 
 
-def compute_active_devices(backend, facts, start_dt: datetime):
-    """GNOC impacted-device count: ACTIVE SIMs with the alert's error on the VPLMN, from
-    minutes_before_alert before to minutes_after_alert after the alert start, compared with the
-    same window one day earlier. Returns (active_devices dict, one-line summary)."""
-    cfg = load_config()["active_device_count"]
+def alert_end_utc(alert: dict) -> Optional[datetime]:
+    """When a closed JSM alert ended (its last update), or None while it is still open."""
+    if str(alert.get("status", "")).lower() != "closed" or not alert.get("updatedAt"):
+        return None
+    try:
+        return datetime.fromtimestamp(int(alert["updatedAt"]) / 1000, tz=timezone.utc)
+    except (TypeError, ValueError):
+        return None
+
+
+def compute_active_devices(backend, facts, start_dt: datetime, end_dt: Optional[datetime] = None):
+    """Impacted devices from the Lost-Service investigation (investigation.py): find the spike,
+    decide the fault side (VPLMN / roaming partner / customer / core), then count ACTIVE devices
+    with the error for that culprit over the spike period minus the same period yesterday.
+    A single-VPLMN verdict counts that VPLMN; with no clear culprit, the alert's own VPLMN.
+    Returns (active_devices dict, one-line summary). Raises OpenSearchError on failure."""
     alert = start_dt.replace(tzinfo=None)
     now = datetime.now(timezone.utc).replace(tzinfo=None, microsecond=0)
-    aq = ActiveDeviceQuery(
-        target_type=facts.target_type, target_name=facts.vplmn,
-        result_value=active_result_value(facts.error_type),
-        start=alert - timedelta(minutes=int(cfg.get("minutes_before_alert", 10))),
-        end=min(alert + timedelta(minutes=int(cfg.get("minutes_after_alert", 10))), now),
-    )
-    baseline = (ActiveDeviceQuery(**{**aq.__dict__, "start": aq.start - timedelta(days=1),
-                                     "end": aq.end - timedelta(days=1)})
-                if cfg.get("compare_previous_day", True) else None)
-    active = backend.active_devices(aq, baseline)
-    aw = active["alert_window"]
-    msg = (f"{active['impacted_devices']} impacted ACTIVE devices with {aq.result_value} on {facts.vplmn}: "
-           f"{aw['total_devices']} in {aw['window_utc'][0]}–{aw['window_utc'][1][11:]} UTC")
-    if "previous_day_window" in active:
-        pw = active["previous_day_window"]
-        msg += (f", {pw['total_devices']} in the same window a day earlier "
-                f"(|{aw['total_devices']} - {pw['total_devices']}| = {active['impacted_devices']}).")
+    result_value = active_result_value(facts.error_type)
+    try:
+        inv = backend.run(lambda send: investigation.investigate(send, result_value, alert, facts, end_dt, now))
+    except OpenSearchError:
+        raise
+    except Exception as e:  # noqa: BLE001 - report as an OpenSearch step failure, not a crash
+        log.exception("investigation failed")
+        raise OpenSearchError(f"Investigation failed: {type(e).__name__}: {e}") from e
+    dev, sp, v = inv["devices"], inv["spike"], inv["verdict"]
+    v["label"] = investigation.SIDE_LABEL[v["side"]]
+    active: Dict[str, Any] = {"impacted_devices": dev["final"], "result_value": result_value, "investigation": inv}
+    try:
+        active["keynotes_text"] = investigation.keynotes_text(inv, facts)
+    except Exception as e:  # noqa: BLE001 - formatting must never lose the impacted count
+        active["investigation_error"] = f"could not format the key notes: {e}"
+    msg = (f"{dev['final']} impacted ACTIVE devices ({result_value}, {dev['filter']}, "
+           f"{sp['start'].strftime('%Y-%m-%d %H:%M')}–{sp['end'].strftime('%H:%M')} UTC): {dev['raw']} - "
+           f"{dev['normal']} in the same period yesterday. Fault side: {investigation.SIDE_LABEL[v['side']]}"
+           + (f" ({v['name']})" if v["name"] else "") + ".")
+    active["summary"] = msg
     return active, msg
 
 
 def active_devices_markdown(ad: Dict[str, Any]) -> str:
-    """The impacted-device section, shared by the incident report and the JSM ticket text."""
-    aw, pw = ad["alert_window"], ad.get("previous_day_window")
+    """The impacted-device section, shared by the incident report, the chat and the JSM ticket."""
+    inv = ad["investigation"]
+    dev, sp = inv["devices"], inv["spike"]
     lines = [f"## Impacted devices for the ticket: **{ad['impacted_devices']}**",
-             f"ACTIVE SIMs with {ad['result_value']}; {ad['method']}.", ""]
-    if ad.get("impacted_by_service_type"):
-        lines += ["Impacted by service type: "
-                  + ", ".join(f"{t} {n}" for t, n in ad["impacted_by_service_type"]), ""]
-    lines += ["| Window (UTC) | Unique devices | Events |", "|---|---|---|",
-              f"| Alert: {aw['window_utc'][0]} – {aw['window_utc'][1][11:]} | {aw['total_devices']} | "
-              f"{sum(ev for _, _, ev in aw['by_service_type'])} |"]
-    if pw:
-        lines += [f"| Day before: {pw['window_utc'][0]} – {pw['window_utc'][1][11:]} | {pw['total_devices']} | "
-                  f"{sum(ev for _, _, ev in pw['by_service_type'])} |",
-                  "", f"Impacted = |{aw['total_devices']} - {pw['total_devices']}| = {ad['impacted_devices']}"
-                      + (" (fewer failing than the day before)" if ad["count_difference"] < 0 else "") + "."]
+             f"ACTIVE + {ad['result_value']} + {dev['filter']}, {sp['start'].strftime('%Y-%m-%d %H:%M')} – "
+             f"{sp['end'].strftime('%H:%M')} UTC: {dev['raw']} devices − {dev['normal']} in the same period "
+             f"yesterday = {ad['impacted_devices']}."]
     if ad.get("severity"):
         lines += ["", f"Severity from impacted devices: {ad['severity']['display']}"]
+    lines += ["", investigation.investigation_markdown(inv)]
+    if ad.get("keynotes_text"):
+        lines += ["", ad["keynotes_text"]]
+    if ad.get("investigation_error"):
+        lines += ["", f"_({ad['investigation_error'][:200]})_"]
     return "\n".join(lines)
 
 
@@ -304,7 +316,24 @@ def _finish(result, step, facts, impact, jsm_ticket, use_ai, country) -> Dict[st
         "jsm_ticket": jsm_ticket or "",
         "impact_duration": _fmt_duration(impact["duration_minutes"]) if "duration_minutes" in impact else "",
     }
-    if not sev["impacted"]:
+    inv_sp = (result.get("active_devices") or {}).get("investigation")
+    inv_sev = (result.get("active_devices") or {}).get("severity")
+    if inv_sp and inv_sev:
+        # Status page chosen on the investigation (fault side, product families, devices); see statuspage.py
+        try:
+            rec = statuspage.suggest(facts, inv_sp, inv_sev, [], jsm_ticket=jsm_ticket or "", use_ai=use_ai,
+                                     rank_query=guidance.similarity_query(facts, inv_sp))
+        except Exception as e:  # noqa: BLE001
+            rec = None
+            step("template", "warn", f"Status page suggestion failed ({str(e)[:160]}).")
+        result["recommendation"] = rec
+        if rec:
+            step("template", "warn" if rec.get("note") else "ok",
+                 f"{rec['template_id']} ({rec['family']}, {rec['severity']}) picked by {rec['picked_by']}"
+                 + (f"; also {', '.join(a['template_id'] for a in rec['also'])}" if rec.get("also") else "") + ".")
+        elif not inv_sev.get("impacted"):
+            step("template", "warn", "No impacted devices, so no customer notification is recommended.")
+    elif not sev["impacted"]:
         step("template", "warn", "No impacted ICCIDs, so no customer notification is recommended.")
         result["recommendation"] = None
     else:
@@ -331,10 +360,27 @@ def _finish(result, step, facts, impact, jsm_ticket, use_ai, country) -> Dict[st
                  + (f" {rec['note']}" if rec.get("note") else ""))
     result["template_source"] = templates.template_source()
 
-    # Next steps from Alert_Action_Mapping (verify, impact, escalation, closure) --
+    # Similar past GNOC tickets: alert + investigation findings (see guidance.py) ---------------
+    inv = (result.get("active_devices") or {}).get("investigation")
+    result["similarity_query"] = guidance.similarity_query(facts, inv)
+    try:
+        from similarity_search.routes import get_rag_engine
+        result["similar_tickets"] = get_rag_engine().search_similar_tickets_advanced(
+            result["similarity_query"], top_k=5, search_type="fusion", max_days_back=400)["results"]
+        sim = result["similar_tickets"]
+        step("similar_tickets", "ok" if sim else "warn",
+             f"{len(sim)} similar GNOC tickets, closest {sim[0]['issue_key']}." if sim
+             else "No similar GNOC tickets in the past year.")
+    except Exception as e:  # noqa: BLE001
+        log.warning("Similar-ticket search failed: %s", e)
+        result["similar_tickets"] = []
+        step("similar_tickets", "warn", f"Similar-ticket search unavailable ({str(e)[:160]}).")
+
+    # Next steps: the Alert_Action_Mapping playbook for the pattern the investigation found,
+    # its escalation rules evaluated on the measured errors / duration, plus past tickets --------
     try:
         from similarity_search import knowledge_base
-        result["next_steps"] = knowledge_base.search_actions(kb_query, top_k=3)
+        result["next_steps"] = knowledge_base.search_actions(guidance.action_query(facts, inv), top_k=3)
         if result["next_steps"]:
             hit = result["next_steps"][0]
             step("next_steps", "ok", f"Matched {hit['pattern_id']} {hit['category']}")
@@ -344,20 +390,17 @@ def _finish(result, step, facts, impact, jsm_ticket, use_ai, country) -> Dict[st
         log.warning("Next-step lookup failed: %s", e)
         result["next_steps"] = []
         step("next_steps", "warn", f"Knowledge base unavailable ({str(e)[:160]}).")
-
-    # Similar past GNOC tickets --------------------------------------------------
-    try:
-        from similarity_search.routes import get_rag_engine
-        result["similar_tickets"] = get_rag_engine().search_similar_tickets_advanced(
-            kb_query, top_k=5, search_type="fusion", max_days_back=400)["results"]
-        sim = result["similar_tickets"]
-        step("similar_tickets", "ok" if sim else "warn",
-             f"{len(sim)} similar GNOC tickets, closest {sim[0]['issue_key']}." if sim
-             else "No similar GNOC tickets in the past year.")
-    except Exception as e:  # noqa: BLE001
-        log.warning("Similar-ticket search failed: %s", e)
-        result["similar_tickets"] = []
-        step("similar_tickets", "warn", f"Similar-ticket search unavailable ({str(e)[:160]}).")
+    sim_fmt = [{"issue_key": t.get("issue_key"), "summary": t.get("summary", ""),
+                "resolution_snippet": (t.get("last_comment") or t.get("description") or "")[:420],
+                "snippet_source": "last comment" if t.get("last_comment") else "description"}
+               for t in result["similar_tickets"]]
+    sev_check = ((result.get("active_devices") or {}).get("severity") or {}).get("display", "")
+    sugg = guidance.suggest(facts, inv, result["next_steps"], sim_fmt, sev_check, use_ai=use_ai)
+    result["suggested_steps"] = sugg["steps"]
+    result["suggested_by"] = sugg["by"]
+    result["suggested_summary"] = sugg.get("summary", "")
+    step("suggested_steps", "ok" if sugg["by"] != "rules" or not use_ai else "warn",
+         f"Next steps written by {sugg['by']}." + (f" {sugg['note']}" if sugg.get("note") else ""))
 
     # 7. Approval gate --------------------------------------------------------
     step("approval", "pending", "Draft only. A GNOC engineer must review and publish it on Statuspage.")
@@ -408,6 +451,10 @@ def to_markdown(r: Dict[str, Any]) -> str:
                   f"_{rec['reason']}_", "", f"**{rec['title']}**", "", rec["body"]]
         if rec.get("unfilled_placeholders"):
             lines += ["", "Fill before publishing: " + ", ".join(rec["unfilled_placeholders"])]
+    if r.get("suggested_steps"):
+        lines += ["", guidance.next_steps_markdown(r["suggested_steps"], r.get("suggested_by", ""),
+                                                   r.get("suggested_summary", ""))
+                  .replace("**Nexora — suggested next steps:**", "## Nexora — suggested next steps")]
     ns = r.get("next_steps") or []
     if ns:
         top = ns[0]

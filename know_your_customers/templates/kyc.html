@@ -496,7 +496,8 @@
         {% endif %}
     </div>
 
-    <!-- Results Section -->
+    <!-- Results Section (kept when the user switches pages, see nxPersist in base.html) -->
+    <div id="kycResults" data-fresh="{{ 1 if search_query else 0 }}">
     {% if result %}
     <div class="customer-details fade-in">
         <div class="customer-header">
@@ -517,7 +518,7 @@
             <a href="#" class="btn-action btn-export" onclick="exportCustomer('{{ result["Customer Name"] }}')">
                 <i class="fas fa-download"></i> Export Details
             </a>
-            <a href="{{ url_for('kyc.kyc_home') }}" class="btn-action btn-refresh">
+            <a href="{{ url_for('kyc.kyc_home') }}" class="btn-action btn-refresh" onclick="window.nxPersist && nxPersist.clear('kyc')">
                 <i class="fas fa-search"></i> New Search
             </a>
         </div>
@@ -546,6 +547,7 @@
         <p class="text-muted">Try searching with a different name or browse all customers</p>
     </div>
     {% endif %}
+    </div>
 
     <!-- Browse All Section -->
     <div class="browse-section">
@@ -576,6 +578,19 @@
 document.addEventListener('DOMContentLoaded', function() {
     const input = document.getElementById("customer_name");
     const suggestionsBox = document.getElementById("suggestions");
+
+    // Keep the last search result when the user switches pages and comes back to KYC
+    const resultsBox = document.getElementById("kycResults");
+    if (window.nxPersist && resultsBox) {
+        const saved = nxPersist.get('kyc');
+        if (resultsBox.dataset.fresh !== "1" && saved && saved.html) {
+            resultsBox.innerHTML = saved.html;
+            if (!input.value) input.value = saved.query || "";
+        }
+        nxPersist.register('kyc', function () {
+            return resultsBox.innerHTML.trim() ? { html: resultsBox.innerHTML, query: input.value } : null;
+        });
+    }
     let selectedIndex = -1;
     let suggestions = [];
 

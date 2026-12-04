@@ -10,6 +10,7 @@ from datetime import datetime, timedelta
 from collections import Counter
 from typing import Any, Dict, List, Optional, Tuple
 from .jsm_ticket import create_jsm_ticket
+from .engine import guidance, statuspage
 
 from flask import Blueprint, render_template, request, jsonify
 
@@ -532,19 +533,22 @@ def run_validation_checks(
     impacted_error: str = "",
 ) -> List[Dict[str, str]]:
     """
-    Validation checks. The impact check uses the live OpenSearch impacted-device count
-    (ACTIVE SIMs + alert error + VPLMN, alert start ±10 min vs the same window a day earlier).
+    Validation checks. The impact check uses the live OpenSearch investigation: ACTIVE SIMs with
+    the alert error for the culprit (VPLMN / roaming partner / customer) over the detected spike,
+    minus the same period a day earlier.
     """
 
     # ── Impacted devices (live OpenSearch) ─────────────────────────────────────
     if impacted:
-        aw, pw = impacted["alert_window"], impacted.get("previous_day_window") or {}
+        inv = impacted["investigation"]
+        dev, sp, v = inv["devices"], inv["spike"], inv["verdict"]
         sev = (impacted.get("severity") or {}).get("display", "")
         imp_status = "warn" if impacted["impacted_devices"] > 0 else "ok"
         imp_detail = (
-            f"**{impacted['impacted_devices']}** impacted devices "
-            f"(|{aw['total_devices']} - {pw.get('total_devices', 0)}|) with {impacted['result_value']} on "
-            f"`{vplmn or 'the VPLMN'}`, window {aw['window_utc'][0]} – {aw['window_utc'][1][11:]} UTC"
+            f"**{impacted['impacted_devices']}** impacted devices ({dev['raw']} − {dev['normal']} same period "
+            f"yesterday) with {impacted['result_value']}, {dev['filter']}, "
+            f"{sp['start'].strftime('%Y-%m-%d %H:%M')} – {sp['end'].strftime('%H:%M')} UTC. "
+            f"Fault side: {v['side'].replace('_', ' ')}" + (f" ({v['name']})" if v["name"] else "")
             + (f"; severity {sev}." if sev else ".")
         )
     elif alert:
@@ -563,7 +567,7 @@ def run_validation_checks(
     checks = [
         {
             "id": "impacted_devices",
-            "label": "Nexora — impacted devices (live OpenSearch, alert ±10 min vs day before)",
+            "label": "Nexora — impacted devices (live OpenSearch investigation)",
             "status": imp_status,
             "detail": imp_detail,
         },
@@ -602,9 +606,11 @@ def _format_similar_results(raw: Any, limit: int = 5) -> List[Dict[str, Any]]:
     for r in rows[:limit]:
         if not isinstance(r, dict):
             continue
-        # The last comment is usually how the ticket was fixed; fall back to the description.
+        # The last comment is usually how the ticket was fixed (used by the AI next steps);
+        # the description is the incident context shown to the engineer.
         last = (r.get("last_comment") or "").strip()
         snippet = (last or r.get("description") or "")[:420]
+        context = " ".join((r.get("description") or "").split())[:420]
         out.append(
             {
                 "issue_key": r.get("issue_key") or r.get("key") or "—",
@@ -617,6 +623,7 @@ def _format_similar_results(raw: Any, limit: int = 5) -> List[Dict[str, Any]]:
                 or "",
                 "resolution_snippet": snippet,
                 "snippet_source": "last comment" if last else "description",
+                "context": context,
             }
         )
     return out
@@ -910,8 +917,15 @@ def interact():
             print("JSM Ticket Created:", status_code, response_text)
 
             if status_code in (200, 201):
+                try:
+                    ticket_key = json.loads(response_text).get("key", "")
+                except ValueError:
+                    ticket_key = ""
+                jira_base = (os.getenv("JIRA_BASE_URL_TICKET") or "").rstrip("/")
+                ticket_ref = (f"[{ticket_key}]({jira_base}/browse/{ticket_key})" if ticket_key and jira_base
+                              else ticket_key)
                 ticket_msg = (
-                    "✅ **JSM ticket created successfully.**\n\n"
+                    f"✅ **JSM ticket created successfully{' ' + ticket_ref if ticket_ref else ''}**\n\n"
                     f"**Summary:** {last_jsm_summary}\n\n"
                     "The full lost-service analysis has been added to the ticket description."
                 )
@@ -1169,7 +1183,7 @@ def interact():
     if not vplmn and tok:
         vplmn = tok[0]
 
-    # ── Impacted devices (live OpenSearch: ACTIVE + error + VPLMN, alert ±10 min vs a day earlier) ──
+    # ── Impacted devices (live OpenSearch investigation: spike, fault side, culprit device count) ──
     impacted_block = ""
     impacted_devices = None
     impacted_error = ""
@@ -1196,7 +1210,7 @@ def interact():
 
     # Impact summary for the action plan, templates and session (live OpenSearch only)
     opensearch_report = {
-        "current": {"count": impacted_devices["alert_window"]["total_devices"] if impacted_devices else 0},
+        "current": {"count": impacted_devices["investigation"]["devices"]["raw"] if impacted_devices else 0},
         "impacted_devices": impacted_devices,
         "narrative": impacted_block,
     }
@@ -1228,11 +1242,41 @@ def interact():
         "product_versions_top": cov_report.get("product_versions_top", [])[:8],
     }
 
-    # ── RAG / Jira ────────────────────────────────────────────────────────────
-    pq = build_rag_query(symptoms, vplmn, sponsor, country, networks)
+    # ── Similar tickets, then next steps (both built on the investigation) ─────
+    # 1. Similarity search with the alert + the investigation's findings (fault side, culprit,
+    #    VPLMNs, partners, customers, duration, devices) instead of the raw alert text.
+    # 2. Next steps from the Alert_Action_Mapping knowledge base (past alerts and their playbooks),
+    #    matched on the pattern the investigation found, with its escalation rules evaluated.
+    facts = None
+    if alert:
+        from .engine import alerts as alerts_engine
+        facts = alerts_engine.extract_alert_facts(alert)
+    inv = (impacted_devices or {}).get("investigation")
+    pq = guidance.similarity_query(facts, inv) if facts else build_rag_query(symptoms, vplmn, sponsor, country, networks)
     similar_incidents, rag_error = rag_search(pq)
-    res_hint    = resolution_from_similar(similar_incidents)
-    action_plan = build_nexora_action_plan(opensearch_report, cov_report, similar_incidents)
+    res_hint = resolution_from_similar(similar_incidents)
+    if facts:
+        try:
+            from similarity_search import knowledge_base
+            kb_actions = knowledge_base.search_actions(guidance.action_query(facts, inv), top_k=3)
+        except Exception as e:  # noqa: BLE001 - suggestions still work without the playbook
+            kb_actions = []
+            rag_error = (rag_error + "; " if rag_error else "") + f"knowledge base unavailable: {e}"
+        sev_display = ((impacted_devices or {}).get("severity") or {}).get("display", "")
+        sugg = guidance.suggest(facts, inv, kb_actions, similar_incidents, sev_display)
+        next_steps = sugg["steps"]
+        action_plan = guidance.next_steps_markdown(next_steps, sugg["by"], sugg.get("summary", ""), sugg.get("note", ""))
+        # Status page template from the status-page knowledge base, chosen on the investigation
+        try:
+            status_page = statuspage.suggest(facts, inv, (impacted_devices or {}).get("severity") or {},
+                                             similar_incidents, rank_query=pq)
+        except Exception as e:  # noqa: BLE001 - never block the assistant on the template pick
+            status_page = None
+            rag_error = (rag_error + "; " if rag_error else "") + f"status page suggestion failed: {e}"
+    else:
+        next_steps = []
+        status_page = None
+        action_plan = build_nexora_action_plan(opensearch_report, cov_report, similar_incidents)
 
     # ── Templates ─────────────────────────────────────────────────────────────
     templates = generate_templates(
@@ -1241,25 +1285,38 @@ def interact():
     )
 
     # ── Pre-build JSM ticket content (sent to browser; created only on confirm) ─
-    jsm_summary = f"[GNOC] {alert_msg[:120] if alert_msg else (vplmn or 'Network') + ' - ' + symptoms[:60]}"
-    impacted_line = (f"Impacted devices: {impacted_devices['impacted_devices']}\n\n"
-                     if impacted_devices else "")
-    jsm_description = f"""{impacted_line}{impacted_block}
+    # Facts only: what the alert said, what the investigation found, the key notes.
+    # Suggestions (next steps, similar tickets, status page) stay in the chat, not in the ticket.
+    default_summary = f"[GNOC] {alert_msg[:120] if alert_msg else (vplmn or 'Network') + ' - ' + symptoms[:60]}"
+    jsm_summary = guidance.ticket_summary(facts, inv, default_summary) if facts else default_summary
+    keynotes_text = (impacted_devices or {}).get("keynotes_text") or ""
+    if facts:
+        jsm_description = guidance.ticket_intro(facts, inv)
+        jsm_description += ("\n\n" + keynotes_text) if keynotes_text else (
+            f"\n\nImpacted devices: not available ({impacted_error[:200] or 'investigation did not run'}).")
+        jsm_description += f"\n\nAlert tinyId: {tiny_id}"
+    else:
+        jsm_description = f"""{symptoms}
 
---- Coverage ---
-{cov_narrative[:800]}
-
---- Similar Jira Tickets ---
-{res_hint[:600]}
-
---- Action Plan ---
-{action_plan[:600]}
-
-TinyId: {tiny_id}
+TinyId: {tiny_id or 'n/a'}
 Country: {country}
 Network / VPLMN: {vplmn}
-Sponsor: {sponsor}
-""".strip()
+Sponsor: {sponsor}""".strip()
+
+    # Right panel "Next actions": the ticket exactly as it will be created, and the suggested page
+    templates["jsm"] = f"Summary: {jsm_summary}\n\n{jsm_description}"
+    if status_page:
+        sp_lines = [f"{status_page['template_id']} · {status_page['family']} · {status_page['severity']}"
+                    f"  (by {status_page['picked_by']})"]
+        if status_page.get("reason"):
+            sp_lines += ["", status_page["reason"]]
+        sp_lines += ["", f"Title: {status_page['title']}", "", status_page["full_body"].strip()]
+        for a in status_page.get("also") or []:
+            sp_lines += ["", "─" * 40, f"Also publish {a['template_id']} · {a['family']} · {a['severity']}",
+                         "", f"Title: {a['title']}", "", a["full_body"].strip()]
+        if status_page.get("unfilled_placeholders"):
+            sp_lines += ["", "Fill before publishing: " + ", ".join(status_page["unfilled_placeholders"])]
+        templates["status_page"] = "\n".join(sp_lines)
 
     # ── Update session ────────────────────────────────────────────────────────
     last_tiny          = tiny_id
@@ -1294,6 +1351,9 @@ Sponsor: {sponsor}
     reply_lines.append(res_hint)
     reply_lines.append("")
     reply_lines.append(action_plan)
+    if status_page:
+        reply_lines.append("")
+        reply_lines.append(statuspage.markdown(status_page))
 
     if rag_error:
         reply_lines.append(f"\n_(Jira engine note: {rag_error})_")
@@ -1317,6 +1377,9 @@ Sponsor: {sponsor}
         "templates":         templates,
         "opensearch_report": opensearch_report,
         "impacted_devices":  impacted_devices,
+        "next_steps":        next_steps,
+        "status_page":       status_page,
+        "similarity_query":  pq,
         **session_payload(
             networks,
             os_narrative,

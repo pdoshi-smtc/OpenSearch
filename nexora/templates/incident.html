@@ -189,21 +189,18 @@
     const q = r.query ? `<details class="mt-2"><summary class="muted">Dev Tools query</summary><pre>${esc(r.query.devtools)}</pre></details>` : "";
     const err = r.error ? `<div class="alert alert-${r.needs_login ? "warning" : "danger"} mt-2 mb-0">${esc(r.error)}</div>` : "";
     const ad = r.active_devices;
-    const evSum = (w) => w.by_service_type.reduce((s, x) => s + x[2], 0);
-    const winRow = (label, w) => `<tr><td>${label}</td><td>${esc(w.window_utc[0])} – ${esc(w.window_utc[1].slice(11))}</td><td>${esc(w.total_devices)}</td><td>${esc(evSum(w))}</td>
-        <td class="muted">${w.by_service_type.map(([t, n]) => esc(t) + " " + esc(n)).join(", ") || "—"}</td></tr>`;
-    const adHtml = ad ? `<div class="mt-3 p-2 rounded" style="background:#f8fafc">
+    const inv = ad && ad.investigation;
+    const adHtml = inv ? `<div class="mt-3 p-2 rounded" style="background:#f8fafc">
         <div><b>Impacted devices for the ticket: <span class="big" style="font-size:1.4rem">${esc(ad.impacted_devices)}</span></b>
           ${ad.severity ? ` · check: <b class="sev-${esc(ad.severity.severity || "none")}">${esc(ad.severity.display)}</b>` : ""}</div>
-        <div class="muted">ACTIVE SIMs with ${esc(ad.result_value)}; ${esc(ad.method)}.
-          ${ad.impacted_by_service_type && ad.impacted_by_service_type.length ? "By service type: " + ad.impacted_by_service_type.map(([t, n]) => esc(t) + " " + esc(n)).join(", ") : ""}</div>
-        <table class="table table-sm mb-1 mt-1"><thead><tr><th></th><th>Window (UTC)</th><th>Devices</th><th>Events</th><th>Service types</th></tr></thead><tbody>
-          ${winRow("Alert", ad.alert_window)}
-          ${ad.previous_day_window ? winRow("Day before", ad.previous_day_window) : ""}
-        </tbody></table>
-        ${ad.previous_day_window ? `<div class="muted">Impacted = |${esc(ad.alert_window.total_devices)} − ${esc(ad.previous_day_window.total_devices)}| = ${esc(ad.impacted_devices)}${ad.count_difference < 0 ? " (fewer failing than the day before)" : ""}</div>` : ""}
-        <details><summary class="muted">Dev Tools queries</summary><pre>${esc(ad.alert_window.devtools)}</pre>
-          ${ad.previous_day_window ? `<pre>${esc(ad.previous_day_window.devtools)}</pre>` : ""}</details>
+        <div class="muted">${esc(ad.summary || "")}</div>
+        <div class="mt-1"><b>Fault side: ${esc(inv.verdict.label)}${inv.verdict.name ? " — " + esc(inv.verdict.name) : ""}</b></div>
+        <div class="muted">${esc(inv.verdict.reason)}</div>
+        ${inv.mismatch ? `<div class="text-warning">⚠ ${esc(inv.mismatch)}</div>` : ""}
+        ${ad.keynotes_text ? `<details class="mt-1" open><summary class="muted">Key notes</summary><pre>${esc(ad.keynotes_text)}</pre></details>` : ""}
+        <details><summary class="muted">Dev Tools queries</summary>
+          <pre>${esc(inv.devices.query)}</pre><pre>${esc(inv.devices.normal_query)}</pre>
+          <pre>${esc(inv.queries.candidates)}</pre><pre>${esc(inv.queries.timelines)}</pre></details>
       </div>` : "";
     $("analysis").innerHTML = head + steps + impact + adHtml + q + err;
     renderKb(r);
@@ -225,9 +222,16 @@
   const safeUrl = (u) => /^https?:\/\//i.test(u || "") ? u : "";
 
   function renderKb(r) {
-    const ns = r.next_steps || [], sim = r.similar_tickets || [];
-    $("kbCard").classList.toggle("d-none", !ns.length && !sim.length);
+    const ns = r.next_steps || [], sim = r.similar_tickets || [], st = r.suggested_steps || [];
+    $("kbCard").classList.toggle("d-none", !ns.length && !sim.length && !st.length);
     let html = "";
+    const ICON = {done: "✅", required: "🔴", not_required: "⚪", todo: "▫", info: "ℹ"};
+    if (st.length) {
+      html += `<h6>Nexora — suggested next steps <span class="muted">${r.suggested_by ? "(by " + esc(r.suggested_by) + ")" : ""}</span></h6>`
+        + (r.suggested_summary ? `<div class="muted mb-1">${esc(r.suggested_summary)}</div>` : "") + st.map(s =>
+        `<div class="ns-block"><b>${ICON[s.status] || "-"} ${esc(s.step)}:</b> <span class="ns-text">${esc(s.text)}</span></div>`).join("")
+        + `<details class="mb-2"><summary class="muted">Matched playbook details</summary>`;
+    }
     if (ns.length) {
       const top = ns[0];
       html += `<div class="mb-2"><b>${esc(top.pattern_id)}</b> · ${esc(top.category)}
@@ -237,6 +241,7 @@
       if (ns.length > 1) html += `<div class="muted mb-3">Other close patterns: ${ns.slice(1).map(h =>
         `${esc(h.pattern_id)} (${esc(h.category)})`).join(", ")}</div>`;
     }
+    if (st.length) html += `</details>`;
     if (sim.length) {
       html += `<h6 class="mt-2">Similar past GNOC tickets</h6>` + sim.map(t => {
         const url = safeUrl(t.url);
@@ -294,6 +299,21 @@
   $("btnReject").onclick = () => decide("rejected");
   $("btnCopy").onclick = () => navigator.clipboard.writeText($("draftTitle").value + "\n\n" + $("draftBody").value);
   loadConfig(); loadAlerts();
+
+  // Keep the last analysis when the user switches to another page and comes back
+  if (window.nxPersist) {
+    const saved = nxPersist.get("incident");
+    if (saved && saved.result) {
+      $("tinyId").value = saved.tinyId || "";
+      last = saved.result;
+      render(last);
+      if (saved.title != null) $("draftTitle").value = saved.title;   // keep the engineer's edits
+      if (saved.body != null) $("draftBody").value = saved.body;
+    }
+    nxPersist.register("incident", () => last ? {
+      tinyId: $("tinyId").value, result: last, title: $("draftTitle").value, body: $("draftBody").value,
+    } : null);
+  }
 })();
 </script>
 {% endblock %}

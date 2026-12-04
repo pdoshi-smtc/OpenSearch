@@ -384,6 +384,35 @@
 
     <!-- Custom JS -->
     <script>
+        // Keep what each page fetched when the user switches pages (this browser tab only).
+        // A page registers a function that returns its data; it is saved when the page is left
+        // and the page reads it back with nxPersist.get(key) when it loads again.
+        window.nxPersist = (function () {
+            const PREFIX = "nx-page:";
+            const savers = {};
+            // A browser refresh (F5 / reload button) starts the page fresh; only moving between pages keeps data.
+            const nav = (performance.getEntriesByType && performance.getEntriesByType("navigation")[0]) || {};
+            const isReload = nav.type === "reload";
+            function get(key) {
+                if (isReload) { set(key, null); return null; }
+                try { return JSON.parse(sessionStorage.getItem(PREFIX + key) || "null"); } catch (e) { return null; }
+            }
+            function set(key, data) {
+                try {
+                    if (data == null) sessionStorage.removeItem(PREFIX + key);
+                    else sessionStorage.setItem(PREFIX + key, JSON.stringify(data));
+                } catch (e) { /* storage full or blocked: the page simply starts empty next time */ }
+            }
+            function register(key, fn) { savers[key] = fn; }
+            function clear(key) { delete savers[key]; set(key, null); }
+            window.addEventListener("pagehide", function () {
+                Object.keys(savers).forEach(function (k) {
+                    try { set(k, savers[k]()); } catch (e) { /* never block leaving the page */ }
+                });
+            });
+            return { get: get, set: set, register: register, clear: clear };
+        })();
+
         // Show loading spinner
         function showLoading() {
             document.getElementById('loadingSpinner').style.display = 'flex';

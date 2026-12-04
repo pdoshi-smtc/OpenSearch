@@ -2,26 +2,27 @@
 
 {% extends "base.html" %}
 
-{% block title %}Nexora — GNOC Advance Assistant | TINA{% endblock %}
+{% block title %}GNOC Assistant | Nexora{% endblock %}
 
 {% block custom_css %}
 <style>
+    /* GNOC Assistant: light theme in the Semtech colours used by the other pages */
     .nexora-wrap {
-        --nx-bg0: #070a12;
-        --nx-bg1: #0f1629;
-        --nx-accent: #7c3aed;
-        --nx-cyan: #22d3ee;
-        --nx-mint: #34d399;
-        --nx-warn: #fbbf24;
-        --nx-danger: #f87171;
-        --nx-glass: rgba(255, 255, 255, 0.06);
+        --nx-primary: #00539f;
+        --nx-secondary: #0080c7;
+        --nx-accent: #00a8e1;
+        --nx-text: #1a1a1a;
+        --nx-muted: #6c757d;
+        --nx-border: #e3e9f1;
+        --nx-soft: #f8fafd;
+        --nx-mint: #28a745;
+        --nx-warn: #f0ad00;
+        --nx-danger: #dc3545;
         min-height: calc(100vh - 160px);
-        margin: -1rem 0 0;
+        margin: -3rem 0 0;
         padding: 0 0 3rem;
-        background: radial-gradient(1200px 600px at 10% -10%, rgba(124, 58, 237, 0.35), transparent 55%),
-            radial-gradient(900px 500px at 90% 10%, rgba(34, 211, 238, 0.2), transparent 50%),
-            linear-gradient(180deg, var(--nx-bg0), var(--nx-bg1));
-        color: #e8edf7;
+        background: #f4f7fb;
+        color: var(--nx-text);
         position: relative;
         overflow: hidden;
     }
@@ -30,111 +31,119 @@
         display: none !important;
     }
 
-    .nx-start {
-        max-width: 560px;
-        margin: 0 auto;
-        padding: 3rem 1.25rem 4rem;
-        text-align: left;
-    }
-
-    .nx-start h1 {
-        margin: 0 0 1rem;
-        font-size: 1.75rem;
-        font-weight: 700;
-        color: #f8fafc;
-        line-height: 1.3;
-    }
-
-    .nx-start p {
-        margin: 0 0 0.85rem;
-        color: rgba(232, 237, 247, 0.82);
-        font-size: 0.95rem;
-        line-height: 1.55;
-    }
-
-    .nx-start .nx-enter {
-        margin-top: 1.75rem;
-        padding: 0.55rem 1.35rem;
-        font-weight: 600;
-        font-size: 0.95rem;
-        color: #020617;
-        background: linear-gradient(120deg, var(--nx-cyan), #a78bfa);
-        border: none;
-        border-radius: 10px;
-        cursor: pointer;
-    }
-
-    .nx-start .nx-enter:hover {
-        filter: brightness(1.05);
-    }
-
     .nx-shell {
         position: relative;
         z-index: 1;
         max-width: 1320px;
         margin: 0 auto;
-        padding: 1.5rem 1rem 0;
+        padding: 3.5rem 1rem 0;   /* same gap under the menu as the other pages */
     }
 
-    .nx-hero {
+    /* Header: same style as the Similar Incident page (white card, blue icon + title, grey subtitle) */
+    .nx-intro {
+        text-align: center;
+        padding: 1.75rem 1.5rem 1.5rem;
+        margin-bottom: 1rem;
+        border-radius: 20px;
+        background: #fff;
+        box-shadow: 0 6px 24px rgba(0, 0, 0, 0.06);
+    }
+
+    .nx-intro h1 {
+        margin: 0 0 0.6rem;
+        font-size: 2.4rem;
+        font-weight: 700;
+        color: var(--nx-primary);
+        line-height: 1.25;
+    }
+
+    .nx-intro h1 i {
+        margin-right: 0.4rem;
+    }
+
+    .nx-intro p {
+        color: var(--nx-muted);
+        font-size: 1.2rem;
+        line-height: 1.55;
+        max-width: 900px;
+        margin: 0 auto;
+    }
+
+    .nx-hint {
+        margin: -0.25rem 0 0.75rem;
+        font-size: 0.82rem;
+        color: var(--nx-muted);
+        line-height: 1.45;
+    }
+
+    .nx-empty {
+        color: var(--nx-muted);
+    }
+
+    /* Workflow: numbered steps joined by a line */
+    .nx-pipeline {
+        list-style: none;
         display: flex;
         flex-wrap: wrap;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: 1.25rem;
-        margin-bottom: 1.25rem;
+        justify-content: center;
+        gap: 0.5rem;
+        padding: 0;
+        margin: 0 0 1.25rem;
     }
 
-    .nx-badge {
+    .nx-step {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.4rem 0.85rem 0.4rem 0.4rem;
+        border-radius: 999px;
+        background: #fff;
+        border: 1px solid #d8e2ee;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+        font-size: 0.82rem;
+        color: var(--nx-text);
+    }
+
+    .nx-step:not(:last-child)::after {
+        content: "";
+        width: 0.5rem;
+        height: 1px;
+        background: #b8c7d9;
+        position: absolute;
+        right: -0.5rem;
+        top: 50%;
+    }
+
+    .nx-step i {
+        color: var(--nx-secondary);
+        font-size: 0.8rem;
+    }
+
+    .nx-step-n {
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
         display: inline-flex;
         align-items: center;
-        gap: 0.5rem;
-        padding: 0.35rem 0.85rem;
-        border-radius: 999px;
-        background: var(--nx-glass);
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        font-size: 0.8rem;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
-    }
-
-    .nx-hero h2 {
-        font-size: clamp(1.35rem, 2.5vw, 1.75rem);
+        justify-content: center;
+        font-size: 0.72rem;
         font-weight: 700;
-        margin: 0.5rem 0 0.25rem;
+        color: #fff;
+        background: linear-gradient(135deg, var(--nx-primary), var(--nx-secondary));
     }
 
-    .nx-hero .lead {
-        color: rgba(232, 237, 247, 0.72);
-        max-width: 640px;
-        margin: 0;
-        font-size: 0.95rem;
+    .nx-step-opt {
+        border-style: dashed;
+        color: var(--nx-muted);
     }
 
-    .nx-pipeline {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.5rem;
-        align-items: center;
-        font-size: 0.78rem;
-        color: rgba(232, 237, 247, 0.65);
-    }
-
-    .nx-pipeline i {
-        opacity: 0.5;
-    }
-
-    .nx-chip {
-        padding: 0.25rem 0.6rem;
-        border-radius: 6px;
-        background: rgba(124, 58, 237, 0.2);
-        border: 1px solid rgba(124, 58, 237, 0.35);
-    }
-
+    /* Layout */
     .nx-layout {
         display: grid;
-        grid-template-columns: 1fr 360px;
+        grid-template-columns: minmax(0, 1fr) 430px;
         gap: 1rem;
+        align-items: start;
     }
 
     @media (max-width: 1100px) {
@@ -143,11 +152,15 @@
         }
     }
 
+    .nx-panel,
+    .nx-card {
+        background: #fff;
+        border: 1px solid var(--nx-border);
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+    }
+
     .nx-panel {
-        background: var(--nx-glass);
-        border: 1px solid rgba(255, 255, 255, 0.1);
         border-radius: 16px;
-        backdrop-filter: blur(14px);
         overflow: hidden;
         display: flex;
         flex-direction: column;
@@ -156,7 +169,7 @@
 
     .nx-panel-head {
         padding: 0.85rem 1rem;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        border-bottom: 1px solid #e9eef5;
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -167,13 +180,26 @@
         margin: 0;
         font-size: 1rem;
         font-weight: 600;
+        color: var(--nx-primary);
     }
 
+    .nx-phase {
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 0.25rem 0.6rem;
+        border-radius: 999px;
+        background: #eef4fb;
+        color: var(--nx-primary);
+        border: 1px solid #cfe0f1;
+    }
+
+    /* Chat */
     .nx-chat-log {
         flex: 1;
         padding: 1rem;
         overflow-y: auto;
-        max-height: 420px;
+        min-height: 320px;
+        max-height: 640px;
         scroll-behavior: smooth;
     }
 
@@ -199,11 +225,13 @@
     }
 
     .nx-msg.assistant .nx-avatar {
-        background: linear-gradient(145deg, var(--nx-accent), #4c1d95);
+        background: linear-gradient(135deg, var(--nx-primary), var(--nx-secondary));
+        color: #fff;
     }
 
     .nx-msg.user .nx-avatar {
-        background: rgba(255, 255, 255, 0.12);
+        background: #e9eef5;
+        color: var(--nx-primary);
     }
 
     .nx-bubble {
@@ -211,22 +239,27 @@
         border-radius: 14px;
         max-width: min(100%, 720px);
         line-height: 1.55;
-        font-size: 0.92rem;
+        font-size: 0.98rem;
+        color: var(--nx-text);
+    }
+
+    .nx-bubble a {
+        color: var(--nx-secondary);
     }
 
     .nx-msg.assistant .nx-bubble {
-        background: rgba(15, 23, 42, 0.65);
-        border: 1px solid rgba(124, 58, 237, 0.25);
+        background: #f1f6fc;
+        border: 1px solid #d6e4f3;
     }
 
     .nx-msg.user .nx-bubble {
-        background: rgba(34, 211, 238, 0.12);
-        border: 1px solid rgba(34, 211, 238, 0.25);
+        background: #e6f6fb;
+        border: 1px solid #bfe6f3;
     }
 
     .nx-input-row {
         padding: 0.75rem 1rem 1rem;
-        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        border-top: 1px solid #e9eef5;
         display: flex;
         gap: 0.5rem;
     }
@@ -235,41 +268,63 @@
         flex: 1;
         resize: none;
         border-radius: 12px;
-        border: 1px solid rgba(255, 255, 255, 0.15);
-        background: rgba(2, 6, 23, 0.5);
-        color: #f1f5f9;
         padding: 0.65rem 0.85rem;
         min-height: 46px;
         max-height: 120px;
         font-size: 0.92rem;
     }
 
-    .nx-input-row textarea:focus {
+    /* Inputs */
+    .nx-input-row textarea,
+    .nx-field input,
+    .nx-field textarea {
+        border: 1px solid #cfd8e3;
+        background: #fff;
+        color: var(--nx-text);
+    }
+
+    .nx-input-row textarea:focus,
+    .nx-field input:focus,
+    .nx-field textarea:focus {
         outline: none;
-        border-color: var(--nx-cyan);
-        box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.2);
+        border-color: var(--nx-secondary);
+        box-shadow: 0 0 0 3px rgba(0, 128, 199, 0.15);
+    }
+
+    .nx-input-row textarea::placeholder,
+    .nx-field input::placeholder,
+    .nx-field textarea::placeholder {
+        color: #9aa5b1;
+    }
+
+    /* Buttons */
+    .nx-btn-send,
+    .nx-run {
+        border: none;
+        font-weight: 600;
+        color: #fff;
+        background: linear-gradient(135deg, var(--nx-primary), var(--nx-secondary));
+        cursor: pointer;
+        transition: box-shadow 0.15s ease, filter 0.15s ease;
     }
 
     .nx-btn-send {
-        border: none;
         border-radius: 12px;
         padding: 0 1.1rem;
-        font-weight: 600;
-        color: #020617;
-        background: linear-gradient(120deg, var(--nx-cyan), #a78bfa);
-        transition: transform 0.15s ease, box-shadow 0.15s ease;
     }
 
-    .nx-btn-send:hover {
-        box-shadow: 0 6px 20px rgba(34, 211, 238, 0.35);
+    .nx-btn-send:hover,
+    .nx-run:hover:not(:disabled) {
+        box-shadow: 0 6px 18px rgba(0, 83, 159, 0.3);
     }
 
-    .nx-btn-send:disabled {
-        opacity: 0.55;
+    .nx-btn-send:disabled,
+    .nx-run:disabled {
+        opacity: 0.5;
         cursor: not-allowed;
-        transform: none;
     }
 
+    /* Side cards */
     .nx-side {
         display: flex;
         flex-direction: column;
@@ -277,19 +332,42 @@
     }
 
     .nx-card {
-        background: var(--nx-glass);
-        border: 1px solid rgba(255, 255, 255, 0.1);
         border-radius: 14px;
         padding: 0.85rem 1rem;
-        font-size: 0.86rem;
+        font-size: 0.92rem;
     }
 
-    .nx-card h4 {
-        font-size: 0.82rem;
+    .nx-card h4,
+    .nx-form-card h4 {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        font-size: 0.8rem;
+        font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.06em;
-        color: rgba(232, 237, 247, 0.55);
-        margin: 0 0 0.5rem;
+        color: var(--nx-primary);
+        margin: 0 0 0.6rem;
+    }
+
+    .nx-card h4 i {
+        color: var(--nx-secondary);
+    }
+
+    .nx-copy {
+        float: right;
+        margin: 0 0 0.4rem 0.5rem;
+        padding: 0.2rem 0.6rem;
+        border-radius: 8px;
+        border: 1px solid #cfe0f1;
+        background: #fff;
+        color: var(--nx-primary);
+        font-size: 0.75rem;
+        cursor: pointer;
+    }
+
+    .nx-copy:hover {
+        border-color: var(--nx-primary);
     }
 
     .nx-check {
@@ -298,7 +376,7 @@
         gap: 0.5rem;
         margin-bottom: 0.45rem;
         padding-bottom: 0.45rem;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        border-bottom: 1px solid #eef2f7;
     }
 
     .nx-check:last-child {
@@ -311,13 +389,12 @@
         width: 8px;
         height: 8px;
         border-radius: 50%;
-        margin-top: 0.35rem;
+        margin-top: 0.4rem;
         flex-shrink: 0;
     }
 
     .nx-dot.ok {
         background: var(--nx-mint);
-        box-shadow: 0 0 10px rgba(52, 211, 153, 0.6);
     }
 
     .nx-dot.warn {
@@ -332,17 +409,17 @@
         margin-bottom: 0.65rem;
         padding: 0.5rem 0.65rem;
         border-radius: 8px;
-        background: rgba(2, 6, 23, 0.45);
-        border: 1px solid rgba(255, 255, 255, 0.06);
+        background: var(--nx-soft);
+        border: 1px solid var(--nx-border);
     }
 
     .nx-cov-block strong {
-        color: var(--nx-cyan);
+        color: var(--nx-primary);
     }
 
     .nx-sim-row {
         padding: 0.45rem 0;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        border-bottom: 1px solid #eef2f7;
         font-size: 0.82rem;
     }
 
@@ -350,6 +427,28 @@
         border-bottom: none;
     }
 
+    .nx-sim-summary {
+        color: var(--nx-text);
+        font-weight: 700;
+        margin-top: 0.15rem;
+    }
+
+    .nx-sim-snip {
+        color: var(--nx-text);
+        font-size: 0.78rem;
+        margin-top: 0.25rem;
+        line-height: 1.45;
+    }
+
+    .nx-os-panel {
+        font-size: 0.8rem;
+        line-height: 1.45;
+        color: #333;
+        max-height: 280px;
+        overflow-y: auto;
+    }
+
+    /* Next actions */
     .nx-actions {
         margin-top: auto;
     }
@@ -364,24 +463,32 @@
     .nx-tab {
         padding: 0.4rem 0.75rem;
         border-radius: 999px;
-        border: 1px solid rgba(255, 255, 255, 0.15);
-        background: transparent;
-        color: #e8edf7;
+        border: 1px solid #cfe0f1;
+        background: #fff;
+        color: var(--nx-primary);
         font-size: 0.8rem;
         cursor: pointer;
-        transition: background 0.2s, border-color 0.2s;
+        transition: background 0.2s, color 0.2s;
     }
 
-    .nx-tab:hover,
+    .nx-tab:hover {
+        background: #eef4fb;
+    }
+
     .nx-tab.active {
-        background: rgba(124, 58, 237, 0.25);
-        border-color: rgba(167, 139, 250, 0.5);
+        background: var(--nx-primary);
+        border-color: var(--nx-primary);
+        color: #fff;
     }
 
     .nx-tab-pane {
         display: none;
-        max-height: 220px;
+        max-height: 460px;
         overflow: auto;
+        padding: 0.6rem 0.7rem;
+        border-radius: 10px;
+        background: var(--nx-soft);
+        border: 1px solid var(--nx-border);
     }
 
     .nx-tab-pane.active {
@@ -391,9 +498,10 @@
     .nx-tab-pane pre {
         margin: 0;
         white-space: pre-wrap;
-        font-size: 0.78rem;
-        line-height: 1.45;
-        color: rgba(232, 237, 247, 0.88);
+        font-family: inherit;
+        font-size: 0.86rem;
+        line-height: 1.5;
+        color: var(--nx-text);
     }
 
     .nx-confirm {
@@ -407,18 +515,11 @@
         display: flex;
     }
 
+    /* Incident context form */
     .nx-form-card {
         padding: 0.85rem 1rem 1rem;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-        background: rgba(2, 6, 23, 0.35);
-    }
-
-    .nx-form-card h4 {
-        font-size: 0.82rem;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
-        color: rgba(232, 237, 247, 0.55);
-        margin: 0 0 0.65rem;
+        border-bottom: 1px solid #e9eef5;
+        background: var(--nx-soft);
     }
 
     .nx-form-grid {
@@ -436,9 +537,10 @@
     .nx-field label {
         display: block;
         font-size: 0.72rem;
+        font-weight: 600;
         text-transform: uppercase;
         letter-spacing: 0.04em;
-        color: rgba(232, 237, 247, 0.55);
+        color: var(--nx-primary);
         margin-bottom: 0.2rem;
     }
 
@@ -446,9 +548,6 @@
     .nx-field textarea {
         width: 100%;
         border-radius: 10px;
-        border: 1px solid rgba(255, 255, 255, 0.15);
-        background: rgba(2, 6, 23, 0.55);
-        color: #f1f5f9;
         padding: 0.45rem 0.6rem;
         font-size: 0.88rem;
     }
@@ -460,124 +559,88 @@
 
     .nx-run {
         margin-top: 0.65rem;
-        border: none;
         border-radius: 10px;
         padding: 0.5rem 1.2rem;
-        font-weight: 600;
-        color: #020617;
-        background: linear-gradient(120deg, var(--nx-cyan), #a78bfa);
-        cursor: pointer;
     }
 
-    .nx-run:disabled {
-        opacity: 0.55;
-        cursor: not-allowed;
-    }
-
-    .nx-pcap-choice {
+    /* Yes / no prompts */
+    .nx-pcap-choice,
+    .nx-ticket-confirm {
         display: none;
         padding: 0.65rem 1rem;
-        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        border-top: 1px solid #e9eef5;
         gap: 0.5rem;
         flex-wrap: wrap;
         align-items: center;
     }
 
-    .nx-pcap-choice.visible {
+    .nx-pcap-choice.visible,
+    .nx-ticket-confirm.visible {
         display: flex;
-    }
-
-    .nx-os-panel {
-        font-size: 0.8rem;
-        line-height: 1.45;
-        color: rgba(232, 237, 247, 0.82);
-        max-height: 200px;
-        overflow-y: auto;
     }
 
     .nx-btn {
         border-radius: 10px;
         padding: 0.45rem 1rem;
         font-weight: 600;
-        border: 1px solid rgba(255, 255, 255, 0.2);
+        border: 1px solid transparent;
         cursor: pointer;
         font-size: 0.88rem;
     }
 
     .nx-btn-yes {
-        background: rgba(52, 211, 153, 0.2);
-        border-color: rgba(52, 211, 153, 0.45);
-        color: #ecfdf5;
+        background: #e8f6ec;
+        border-color: #9fd8ae;
+        color: #1e7b34;
     }
 
     .nx-btn-no {
-        background: rgba(248, 113, 113, 0.12);
-        border-color: rgba(248, 113, 113, 0.35);
-        color: #fee2e2;
+        background: #fdecee;
+        border-color: #f1aeb5;
+        color: #b02a37;
     }
 
     footer {
         margin-top: 0 !important;
-    }
-    .nx-ticket-confirm {
-        display: none;
-        padding: 0.65rem 1rem;
-        border-top: 1px solid rgba(255, 255, 255, 0.08);
-        gap: 0.5rem;
-        flex-wrap: wrap;
-        align-items: center;
-    }
-
-    .nx-ticket-confirm.visible {
-        display: flex;
     }
 </style>
 {% endblock %}
 
 {% block content %}
 <div class="nexora-wrap">
-    <div class="nx-start" id="nxStartScreen" role="region" aria-label="Nexora welcome">
-        <h1>Hi — I'm GNOC Assistant</h1>
-        <p><strong>Nexora</strong> is an AI-powered GNOC (Global Network Operations Center) assistant, designed to help telecom engineers monitor networks, analyze and validate the issues regarding network, roaming partner, maintenance, or customer-specific and provide actionable insights for faster troubleshooting and resolution.</p>
-        <button type="button" class="nx-enter" id="nxEnterBtn">Start session</button>
-    </div>
+    <div class="nx-shell" id="nxMainApp">
+        <header class="nx-intro" role="region" aria-label="Nexora welcome">
+            <h1><i class="fas fa-robot"></i>GNOC Assistant</h1>
+            <p>Monitor networks, analyze and validate alerts, and get actionable insights for faster troubleshooting and resolution.</p>
+        </header>
 
-    <div class="nx-shell nx-hidden" id="nxMainApp">
-        <div class="nx-hero">
-            <div>
-                <span class="nx-badge"><i class="fas fa-shield-halved"></i> GNOC Advance Assistant · TINA</span>
-                <h2>Faster checks. Clearer next steps.</h2>
-                <p class="lead">
-                    Fill <strong>any one</strong> field (or several): <strong>tinyId</strong>, <strong>country</strong>, <strong>VPLMN / network</strong>,
-                    <strong>sponsor</strong>, or what you are seeing. I anchor on the alert when possible, slice OpenSearch, cross-check coverage,
-                    and return <strong>Nexora’s</strong> assessment plus <strong>JSM</strong> and <strong>status</strong> drafts in one pass.
-                </p>
-                <div class="nx-pipeline mt-2">
-                    <span class="nx-chip">Alert + time</span>
-                    <i class="fas fa-arrow-right"></i>
-                    <span class="nx-chip">OpenSearch</span>
-                    <i class="fas fa-arrow-right"></i>
-                    <span class="nx-chip">Jira similarity</span>
-                    <i class="fas fa-arrow-right"></i>
-                    <span class="nx-chip">PCAP (optional)</span>
-                    <i class="fas fa-arrow-right"></i>
-                    <span class="nx-chip">Templates</span>
-                </div>
-            </div>
-        </div>
+        <ol class="nx-pipeline" aria-label="How Nexora works">
+            <li class="nx-step"><span class="nx-step-n">1</span><i class="fas fa-bell"></i>Alert + time</li>
+            <li class="nx-step"><span class="nx-step-n">2</span><i class="fas fa-magnifying-glass-chart"></i>OpenSearch</li>
+            <li class="nx-step"><span class="nx-step-n">3</span><i class="fas fa-diagram-project"></i>Jira similarity</li>
+            <li class="nx-step nx-step-opt"><span class="nx-step-n">4</span><i class="fas fa-network-wired"></i>PCAP (optional)</li>
+            <li class="nx-step"><span class="nx-step-n">5</span><i class="fas fa-bullhorn"></i>Status Page Templates</li>
+        </ol>
 
         <div class="nx-layout">
             <div class="nx-panel">
                 <div class="nx-panel-head">
-                    <h3><i class="fas fa-comments me-2 text-info"></i>Nexora session</h3>
-                    <span class="badge bg-dark border border-secondary" id="nxPhasePill">phase: collect_context</span>
+                    <h3><i class="fas fa-comments me-2"></i>Nexora session</h3>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="nx-phase" id="nxPhasePill">phase: collect_context</span>
+                        <button type="button" class="nx-copy" id="nxNewSession" style="float:none;margin:0"
+                            title="Clear this session and start again"><i class="fas fa-rotate-left me-1"></i>New session</button>
+                    </div>
                 </div>
                 <div class="nx-form-card">
-                    <h4>Incident context</h4>
+                    <h4><i class="fas fa-clipboard-list me-1"></i>Incident context</h4>
+                    <p class="nx-hint">Enter an alert <strong>tinyId</strong> (best), or a VPLMN, country, sponsor or what you see.
+                        Nexora investigates in OpenSearch, finds similar Jira tickets, suggests next steps and the status page,
+                        and prepares the JSM ticket.</p>
                     <div class="nx-form-grid">
                         <div class="nx-field">
                             <label for="nxTinyId">Alert tinyId</label>
-                            <input id="nxTinyId" type="text" inputmode="numeric" placeholder="e.g. 992755" autocomplete="off" />
+                            <input id="nxTinyId" type="text" inputmode="numeric" placeholder="e.g. 40967" autocomplete="off" />
                         </div>
                         <div class="nx-field">
                             <label for="nxCountry">Country</label>
@@ -596,7 +659,7 @@
                             <textarea id="nxSymptoms" placeholder="Lost service, location update failures, maintenance smoke, customer-specific…"></textarea>
                         </div>
                     </div>
-                    <button type="button" class="nx-run" id="nxRunCheck" disabled>Run GNOC check</button>
+                    <button type="button" class="nx-run" id="nxRunCheck" disabled><i class="fas fa-play me-1"></i>Run GNOC check</button>
                 </div>
                 <div class="nx-chat-log" id="nxChatLog"></div>
                 <div class="nx-pcap-choice" id="nxPcapChoice" aria-live="polite">
@@ -620,23 +683,23 @@
 
             <div class="nx-side">
                 <div class="nx-card">
-                    <h4>Validation checks</h4>
-                    <div id="nxChecks">Run a check to populate this panel.</div>
+                    <h4><i class="fas fa-list-check"></i>Validation checks</h4>
+                    <div id="nxChecks" class="nx-empty">Run a check to populate this panel.</div>
                 </div>
                 <div class="nx-card">
-                    <h4>OpenSearch window</h4>
-                    <div id="nxOpenSearch" class="nx-os-panel text-secondary">Correlation narrative appears after Run GNOC check.</div>
+                    <h4><i class="fas fa-magnifying-glass-chart"></i>OpenSearch investigation</h4>
+                    <div id="nxOpenSearch" class="nx-os-panel nx-empty">The investigation appears after Run GNOC check.</div>
                 </div>
                 <div class="nx-card">
-                    <h4>Coverage workbook</h4>
-                    <div id="nxCoverage">Alternate PLMNs and sponsors from `coverage data.json` appear after a check.</div>
+                    <h4><i class="fas fa-diagram-project"></i>Similar incidents (Jira)</h4>
+                    <div id="nxSimilar" class="nx-empty">—</div>
                 </div>
                 <div class="nx-card">
-                    <h4>Similar incidents (RAG)</h4>
-                    <div id="nxSimilar">—</div>
+                    <h4><i class="fas fa-globe"></i>Coverage workbook</h4>
+                    <div id="nxCoverage" class="nx-empty">Alternate PLMNs and sponsors from `coverage data.json` appear after a check.</div>
                 </div>
                 <div class="nx-card nx-actions">
-                    <h4>Next actions</h4>
+                    <h4><i class="fas fa-forward"></i>Next actions</h4>
                     <div class="nx-tabs" role="tablist">
                         <button type="button" class="nx-tab active" data-tab="pcap">PCAP</button>
                         <button type="button" class="nx-tab" data-tab="jsm">JSM ticket</button>
@@ -644,16 +707,18 @@
                     </div>
                     <div id="pane-pcap" class="nx-tab-pane active">
                         <p class="small text-secondary mb-2">Upload a PCAP / PCAPNG for diameter and mobility timelines.</p>
-                        <a class="btn btn-sm btn-outline-light" href="{{ url_for('pcap_analysis.pcap_home') }}"><i
+                        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('pcap_analysis.pcap_home') }}"><i
                                 class="fas fa-network-wired me-1"></i>Open PCAP Analyzer</a>
                         <a class="btn btn-sm btn-outline-secondary mt-2 d-block" href="{{ url_for('similarity.similarity_home') }}"><i
                                 class="fas fa-magnifying-glass me-1"></i>Similarity search</a>
                     </div>
                     <div id="pane-jsm" class="nx-tab-pane">
-                        <pre id="nxTplJsm">JSM draft is generated when you run a check.</pre>
+                        <button type="button" class="nx-copy" data-copy="nxTplJsm"><i class="fas fa-copy me-1"></i>Copy</button>
+                        <pre id="nxTplJsm">The JSM ticket is prepared when you run a check.</pre>
                     </div>
                     <div id="pane-status" class="nx-tab-pane">
-                        <pre id="nxTplStatus">Status page draft is generated when you run a check.</pre>
+                        <button type="button" class="nx-copy" data-copy="nxTplStatus"><i class="fas fa-copy me-1"></i>Copy</button>
+                        <pre id="nxTplStatus">The suggested status page appears when you run a check.</pre>
                     </div>
                 </div>
             </div>
@@ -685,9 +750,7 @@
     };
 
     const el = {
-        startScreen:   document.getElementById("nxStartScreen"),
         mainApp:       document.getElementById("nxMainApp"),
-        enterBtn:      document.getElementById("nxEnterBtn"),
         chat:          document.getElementById("nxChatLog"),
         input:         document.getElementById("nxInput"),
         send:          document.getElementById("nxSend"),
@@ -730,7 +793,9 @@
     function formatAssistantText(text) {
         if (!text) return "";
         let h = esc(text);
+        h = h.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s"]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
         h = h.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+        h = h.replace(/^- /gm, "• ");
         return h.replace(/\n/g, "<br>");
     }
 
@@ -800,7 +865,7 @@
 
     function renderSimilar(rows, ragError) {
         if (ragError) {
-            el.similar.innerHTML = "<span class='text-warning'>" + esc(ragError) + "</span>";
+            el.similar.innerHTML = "<span class='text-danger'>" + esc(ragError) + "</span>";
             return;
         }
         if (!rows || !rows.length) {
@@ -808,14 +873,15 @@
             return;
         }
         el.similar.innerHTML = rows.map(function (r) {
-            const sn = (r.resolution_snippet || "").slice(0, 220);
-            const snLabel = r.snippet_source === "last comment" ? "Last comment: " : "Past ticket context: ";
-            const snBlock = sn ? "<br><span class='text-info' style='font-size:0.78rem'>" + snLabel + esc(sn) + (r.resolution_snippet && r.resolution_snippet.length > 220 ? "…" : "") + "</span>" : "";
+            // The past ticket's context (its description), not its last comment
+            const full = r.context || (r.snippet_source === "description" ? r.resolution_snippet : "") || "";
+            const sn = full.slice(0, 260);
+            const snBlock = sn ? "<div class='nx-sim-snip'><strong>Past ticket context: </strong>" + esc(sn) + (full.length > 260 ? "…" : "") + "</div>" : "";
             const keyHtml = /^https?:\/\//i.test(r.url || "")
                 ? "<a href='" + esc(r.url).replace(/'/g, "&#39;").replace(/"/g, "&quot;") + "' target='_blank' rel='noopener'>" + esc(String(r.issue_key)) + "</a>"
                 : esc(String(r.issue_key));
             return "<div class='nx-sim-row'><strong>" + keyHtml + "</strong> · score " + esc(String(r.match_score)) +
-                "<br><span class='text-secondary'>" + esc((r.summary || "").slice(0, 200)) + "</span>" + snBlock + "</div>";
+                "<div class='nx-sim-summary'>" + esc((r.summary || "").slice(0, 200)) + "</div>" + snBlock + "</div>";
         }).join("");
     }
 
@@ -1037,11 +1103,22 @@
         });
     });
 
+    // Copy buttons in the JSM ticket / Status page tabs
+    document.querySelectorAll(".nx-copy").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+            const src = document.getElementById(btn.getAttribute("data-copy"));
+            const done = function () {
+                const old = btn.innerHTML;
+                btn.innerHTML = '<i class="fas fa-check me-1"></i>Copied';
+                setTimeout(function () { btn.innerHTML = old; }, 1500);
+            };
+            if (navigator.clipboard && src) navigator.clipboard.writeText(src.textContent).then(done);
+        });
+    });
+
+    // The assistant opens directly (no separate welcome screen / Start session step).
     function enterMain() {
-        el.startScreen.classList.add("nx-hidden");
-        el.startScreen.setAttribute("aria-hidden", "true");
-        el.mainApp.classList.remove("nx-hidden");
-        appendMessage("assistant", "Hi — I'm **Nexora**. Fill **any one** of tinyId, country, network, sponsor, or what you see — I'll validate **coverage data.json**, count **lost-service events**, match **Jira**, and drop **JSM + status** drafts in the tabs.");
+        appendMessage("assistant", "Hi — I'm **Nexora**. Give me an alert **tinyId** and I'll investigate it in **OpenSearch** (spike, fault side, impacted devices), find **similar Jira tickets**, suggest the **next steps** and the **status page**, and prepare the **JSM ticket** — see **Next actions** on the right.");
         el.tinyId.focus();
         updateRunEnabled();
     }
@@ -1051,7 +1128,59 @@
         inp.addEventListener("change", updateRunEnabled);
     });
 
-    el.enterBtn.addEventListener("click", enterMain);
+    // Keep the whole session (chat, panels, Next actions, fields, conversation phase) when the
+    // user switches to another page and comes back. "New session" clears it.
+    const SESSION_KEY = "gnoc-assistant";
+    const fieldIds = ["tinyId", "country", "vplmn", "sponsor", "symptoms"];
+
+    function snapshot() {
+        const fields = {};
+        fieldIds.forEach(function (k) { fields[k] = el[k].value; });
+        return {
+            state: state,
+            phase: el.phasePill.textContent,
+            chat: el.chat.innerHTML,
+            checks: el.checks.innerHTML,
+            openSearch: el.openSearch.innerHTML,
+            coverage: el.coverage.innerHTML,
+            similar: el.similar.innerHTML,
+            jsm: el.tplJsm.textContent,
+            status: el.tplStatus.textContent,
+            ticketConfirm: el.ticketConfirm.classList.contains("visible"),
+            pcapChoice: el.pcapChoice.classList.contains("visible"),
+            fields: fields,
+        };
+    }
+
+    function restore(s) {
+        Object.assign(state, s.state || {});
+        el.phasePill.textContent = s.phase || el.phasePill.textContent;
+        el.chat.innerHTML = s.chat || "";
+        el.checks.innerHTML = s.checks || el.checks.innerHTML;
+        el.openSearch.innerHTML = s.openSearch || el.openSearch.innerHTML;
+        el.coverage.innerHTML = s.coverage || el.coverage.innerHTML;
+        el.similar.innerHTML = s.similar || el.similar.innerHTML;
+        el.tplJsm.textContent = s.jsm || el.tplJsm.textContent;
+        el.tplStatus.textContent = s.status || el.tplStatus.textContent;
+        el.ticketConfirm.classList.toggle("visible", !!s.ticketConfirm);
+        el.pcapChoice.classList.toggle("visible", !!s.pcapChoice);
+        fieldIds.forEach(function (k) { if (s.fields && s.fields[k] != null) el[k].value = s.fields[k]; });
+        updateRunEnabled();
+        el.chat.scrollTop = el.chat.scrollHeight;
+    }
+
+    const savedSession = window.nxPersist ? nxPersist.get(SESSION_KEY) : null;
+    if (savedSession && savedSession.chat) {
+        restore(savedSession);
+    } else {
+        enterMain();
+    }
+    if (window.nxPersist) nxPersist.register(SESSION_KEY, snapshot);
+
+    document.getElementById("nxNewSession").addEventListener("click", function () {
+        if (window.nxPersist) nxPersist.clear(SESSION_KEY);
+        window.location.reload();
+    });
 })();
 </script>
 {% endblock %}
